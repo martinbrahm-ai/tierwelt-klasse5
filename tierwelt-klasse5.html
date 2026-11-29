@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tierwelt Klasse 5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: Spielkarte mit Missionen. Indigo = Aktion, Amber = XP, Gruen/Rot = Kontrolle. Dicke Rahmen mit hartem Schatten wie Spielbuttons. */
+:root{
+  --bg:#eef6f4;--surface:#ffffff;--surface2:#f4f6fc;--ink:#1b2140;--muted:#586082;--line:#d5dbee;
+  --primary:#0e7490;--primary-deep:#0a5568;--primary-ink:#ffffff;--primary-soft:#d8f0f5;
+  --xp:#f2a20c;--xp-soft:#fff1d2;--good:#16895a;--good-soft:#dcf4e8;--bad:#cf3a47;--bad-soft:#fde3e5;
+  --stage-a:#0b3b4a;--stage-b:#0e7490;
+  --font-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1a1f;--surface:#14282f;--surface2:#1b343c;--ink:#eef0ff;--muted:#a9b0d6;--line:#2b4650;
+  --primary:#4fd1e8;--primary-deep:#1f8aa0;--primary-ink:#04222a;--primary-soft:#123a45;
+  --xp:#ffbe3d;--xp-soft:#3b3015;--good:#47d394;--good-soft:#12382b;--bad:#ff7380;--bad-soft:#40202a;
+  --stage-a:#08262f;--stage-b:#0b5568;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0c1a1f;--surface:#14282f;--surface2:#1b343c;--ink:#eef0ff;--muted:#a9b0d6;--line:#2b4650;
+  --primary:#4fd1e8;--primary-deep:#1f8aa0;--primary-ink:#04222a;--primary-soft:#123a45;
+  --xp:#ffbe3d;--xp-soft:#3b3015;--good:#47d394;--good-soft:#12382b;--bad:#ff7380;--bad-soft:#40202a;
+  --stage-a:#08262f;--stage-b:#0b5568;color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+#app{padding-bottom:64px}
+.ic{flex:none;vertical-align:middle}
+/* Leiste */
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+#bar .wrap{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}
+.logo{display:flex;align-items:center;gap:8px;font:800 19px var(--font-display);margin-right:auto;color:var(--ink)}
+.logo svg{color:var(--primary)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:var(--surface);border:2px solid var(--line);font-weight:700;font-size:15px}
+.pill.xp{background:var(--xp-soft);border-color:var(--xp)}
+.pill.bump{animation:bump .5s}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;box-shadow:0 3px 0 var(--line)}
+.iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:700;box-shadow:0 4px 0 var(--line);text-decoration:none;color:var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.primary{background:var(--primary);border-color:var(--primary-deep);color:var(--primary-ink);box-shadow:0 4px 0 var(--primary-deep)}
+.btn.primary:active{box-shadow:0 1px 0 var(--primary-deep)}
+.btn.big{padding:15px 26px;font-size:18px}
+.btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
+/* Start */
+.hero{padding:22px 0 8px}
+.hero h1{font-size:clamp(30px,7vw,44px);font-weight:800}
+.hero p{margin-top:8px;color:var(--muted);max-width:56ch}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.tile{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 4px 0 var(--line)}
+.tile b{display:block;font:800 26px var(--font-display);font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--muted)}
+.rank{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 4px 0 var(--line);margin-top:14px}
+.rank .row{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.meter{height:14px;border-radius:99px;background:var(--surface2);border:2px solid var(--line);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--xp);border-radius:99px;transition:width .6s}
+.rank small{color:var(--muted)}
+h2.sec{font-size:22px;margin:26px 0 12px}
+.map{display:grid;gap:16px}
+.mission{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 4px 0 var(--line)}
+.mission:not(:last-child)::after{content:"";position:absolute;left:36px;top:100%;height:16px;border-left:4px dotted var(--line)}
+.mission.next{border-color:var(--primary);box-shadow:0 4px 0 var(--primary-deep)}
+.node{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 20px var(--font-display);background:var(--primary-soft);color:var(--primary);border:3px solid var(--primary)}
+.mission.locked .node{background:var(--surface2);color:var(--muted);border:3px dashed var(--line)}
+.mission.t-g .node{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.mission.t-y .node{background:var(--xp-soft);color:var(--ink);border-color:var(--xp)}
+.mission.t-r .node{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.pbar{height:10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin:8px 0 2px}
+.pbar i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.pbar.t-g i{background:var(--good)}.pbar.t-y i{background:var(--xp)}.pbar.t-r i{background:var(--bad)}
+.ptxt{font-size:13px;color:var(--muted)}
+.pg{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px}
+.pgrow{display:flex;flex-wrap:wrap;gap:8px}
+.pgc{width:42px;height:42px;border-radius:12px;border:3px solid var(--line);background:var(--surface2);color:var(--ink);font:800 16px var(--font-display);cursor:pointer;display:grid;place-items:center}
+.pgc.t-g,.legend i.t-g{background:var(--good);border-color:var(--good);color:#fff}
+.pgc.t-y,.legend i.t-y{background:var(--xp);border-color:var(--xp);color:#1d1d1d}
+.pgc.t-r,.legend i.t-r{background:var(--bad);border-color:var(--bad);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:5px;border:2px solid var(--line);display:inline-block}
+.era{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.mission h3{font-size:19px}
+.mission p{font-size:15px;color:var(--muted)}
+.stars{display:flex;gap:2px;margin-top:4px;color:var(--line)}
+.stars .on{color:var(--xp)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{display:flex;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px;font-size:14px;line-height:1.3}
+.badge .bi{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--muted);flex:none}
+.badge.on .bi{background:var(--xp-soft);color:var(--xp);border:2px solid var(--xp)}
+.badge:not(.on){opacity:.65}
+.badge b{display:block}
+.foot{margin-top:30px;color:var(--muted);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+/* Lernen */
+.topnav{display:flex;gap:12px;align-items:center;padding:18px 0 10px}
+.topnav h2{font-size:26px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 16px}
+.tab{display:flex;gap:8px;align-items:center;justify-content:center;padding:11px 6px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:700}
+.tab[aria-selected="true"]{background:var(--primary);border-color:var(--primary-deep);color:var(--primary-ink)}
+.lcard{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:16px 16px 16px 62px;position:relative;margin-bottom:12px;transition:border-color .2s,background .2s}
+.lcard .no{position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font:800 17px var(--font-display)}
+.lcard h3{font-size:19px;margin-bottom:4px}
+.lcard.now{border-color:var(--xp);background:var(--xp-soft)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg3{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.seg3 button{border:0;background:none;padding:8px 12px;font-weight:700}
+.seg3 button[aria-pressed="true"]{background:var(--primary-soft);color:var(--primary)}
+.note{color:var(--muted);font-size:15px}
+.stage{aspect-ratio:16/9;min-height:230px;border-radius:20px;background:linear-gradient(135deg,var(--stage-a),var(--stage-b));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;overflow:hidden}
+.stage .big{font:800 clamp(30px,8vw,54px)/1.05 var(--font-display);animation:pop .5s both}
+.stage .sub{opacity:.88;font-size:18px;animation:up .5s .15s both}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{padding:6px 14px;border-radius:99px;font-weight:700;font-size:15px;border:2px solid rgba(255,255,255,.55);animation:up .45s both}
+.chip.g0{background:rgba(255,255,255,.2)}
+.chip.g1{background:#ffbe3d;color:#102a30;border-color:#ffbe3d}
+.cap{margin:12px 2px;font-size:17px;min-height:3.2em}
+.prog{display:flex;gap:4px;margin:6px 0 12px}
+.prog i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.prog i.on{background:var(--primary)}
+details{margin-top:10px;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+summary{font-weight:700;cursor:pointer}
+details input{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.cta{margin-top:22px;background:var(--primary-soft);border:2px solid var(--primary);border-radius:18px;padding:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* Quiz */
+.qtop{display:flex;gap:12px;align-items:center;padding:16px 0}
+.segs{display:flex;gap:5px;flex:1}
+.seg{flex:1;height:12px;border-radius:6px;background:var(--line)}
+.seg.ok{background:var(--good)}.seg.no{background:var(--bad)}.seg.now{background:var(--primary)}
+.combo{display:inline-flex;gap:4px;align-items:center;font-weight:800;color:var(--xp);animation:pop .4s}
+.qcard{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 5px 0 var(--line)}
+.kind{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+.retry{background:var(--xp-soft);border:2px solid var(--xp);border-radius:10px;padding:6px 10px;font-size:14px;margin-bottom:10px}
+.qcard h2{font-size:clamp(21px,5vw,27px);margin-bottom:16px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;padding:13px 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);box-shadow:0 3px 0 var(--line);width:100%}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.opt .key{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-weight:700;flex:none;font-size:15px}
+.opt.sel{border-color:var(--primary);background:var(--primary-soft)}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft);animation:shake .35s}
+.opt.lock{pointer-events:none}
+.tf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rows{display:grid;gap:10px}
+.crow{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface2)}
+.crow.right{border-color:var(--good);background:var(--good-soft)}
+.crow.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.crow .cb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.crow .cb button{padding:7px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surface);font-weight:700}
+.crow .cb button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary-deep)}
+.num{width:28px;height:28px;border-radius:50%;background:var(--surface);border:2px dashed var(--line);display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
+.opt.sel .num{border:2px solid var(--primary);background:var(--primary);color:var(--primary-ink)}
+.opt.right .num{background:var(--good);color:#fff;border:2px solid var(--good)}
+.opt.wrong .num{background:var(--bad);color:#fff;border:2px solid var(--bad)}
+.act{margin-top:14px;display:flex;justify-content:flex-end}
+.fb{margin-top:16px;border-radius:16px;padding:14px;border:2px solid;animation:up .35s}
+.fb.good{background:var(--good-soft);border-color:var(--good)}
+.fb.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb strong{font:800 20px var(--font-display)}
+.fb .g{float:right;color:var(--xp);font-weight:800}
+.fb p{margin:6px 0 12px}
+.fb ol{margin:6px 0 10px;padding-left:22px}
+/* Ergebnis */
+.res{text-align:center;padding:30px 0}
+.res h1{font-size:clamp(28px,7vw,40px);margin:10px 0 6px}
+.bigstars{display:flex;justify-content:center;gap:10px;color:var(--line)}
+.bigstars svg{width:68px;height:68px}
+.bigstars .on{color:var(--xp);animation:pop .6s both}
+.sum{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:700;display:flex;gap:8px;align-items:center;transition:transform .4s;z-index:9;max-width:92vw}
+#toast.show{transform:translate(-50%,0)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:8}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes bump{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:480px){.mission{grid-template-columns:auto 1fr}.mission .btn{grid-column:1/-1}.mission:not(:last-child)::after{left:36px}.tiles{gap:8px}.tile b{font-size:22px}.pill.rk{display:none}}
+/* Dokufilm */
+.fcard{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;margin:18px 0 6px;padding:16px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0b3b4a,#0e7490 60%,#f2a20c);border:2px solid #0a5568;box-shadow:0 4px 0 #0a5568}
+.fcard b{display:block;font:800 22px var(--font-display)}.fcard span{opacity:.92;font-size:15px}.fcard .em{font-size:44px;line-height:1}
+.fcard .btn{background:#fff;color:#0a3340;border-color:#cfe6ec}
+@media (max-width:480px){.fcard{grid-template-columns:auto 1fr}.fcard .btn{grid-column:1/-1}}
+.reel{position:relative;width:min(100%,calc(74vh*9/16));aspect-ratio:9/16;margin:6px auto 14px;border-radius:22px;overflow:hidden;color:#fff;background:#000;box-shadow:0 8px 30px rgba(0,0,0,.35);isolation:isolate}
+.reel .sky,.reel .gr{position:absolute;inset:0;transition:background 1.2s}
+.reel .gr{top:auto;height:34%}
+.reel .hill{position:absolute;left:-10%;right:-10%;bottom:20%;height:30%;border-radius:50% 50% 0 0;transition:background 1.2s;opacity:.85}
+.reel .actor{position:absolute;left:50%;top:34%;font-size:min(46vw,190px);line-height:1;transform:translate(-50%,0);filter:drop-shadow(0 14px 12px rgba(0,0,0,.35));will-change:transform}
+.reel .actor.in{animation:actin 1s cubic-bezier(.2,.9,.3,1) both,bob 2.4s 1s ease-in-out infinite}
+.reel .actor.walk{animation:actin 1s cubic-bezier(.2,.9,.3,1) both,walk 1.4s 1s ease-in-out infinite}
+@keyframes actin{from{transform:translate(-160%,0) scale(.6);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+@keyframes bob{50%{transform:translate(-50%,-14px)}}
+@keyframes walk{0%,100%{transform:translate(-56%,0) rotate(-3deg)}50%{transform:translate(-44%,-10px) rotate(3deg)}}
+.reel .fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.reel .fx i{position:absolute;top:-10%;font-style:normal;font-size:22px;opacity:.8;animation:drift 7s linear infinite}
+@keyframes drift{from{transform:translateY(0) rotate(0)}to{transform:translateY(120vh) rotate(360deg)}}
+.reel .vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55));pointer-events:none}
+.reel .bars{position:absolute;left:0;right:0;height:6%;background:#000;z-index:3}.reel .bars.t{top:0}.reel .bars.b{bottom:0}
+.reel .title{position:absolute;left:0;right:0;top:11%;text-align:center;padding:0 18px;z-index:4}
+.reel .title small{display:block;letter-spacing:.2em;text-transform:uppercase;font-weight:700;font-size:12px;opacity:.85}
+.reel .title h3{font:800 clamp(28px,9vw,44px)/1 var(--font-display);margin-top:6px;text-shadow:0 3px 14px rgba(0,0,0,.5);animation:pop .7s both}
+.reel .lower{position:absolute;left:12px;right:12px;bottom:11%;z-index:4;background:rgba(0,0,0,.58);backdrop-filter:blur(4px);border-left:5px solid #ffbe3d;border-radius:10px;padding:10px 12px;font-size:clamp(15px,4.2vw,19px);line-height:1.3;animation:up .5s both;min-height:3.6em}
+.reel .rp{position:absolute;left:0;right:0;top:6%;height:4px;background:rgba(255,255,255,.25);z-index:5}.reel .rp i{display:block;height:100%;width:0;background:#ffbe3d;transition:width .6s}
+.reel .cover{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:linear-gradient(160deg,#0b3b4a,#0e7490)}
+.reel .cover h3{font:800 clamp(30px,9vw,46px)/1.02 var(--font-display)}
+.reel .cover .em{font-size:64px}
+@media (prefers-reduced-motion:reduce){.reel .actor.in,.reel .actor.walk,.reel .fx i{animation:none!important}.reel .actor{transform:translate(-50%,0)}}
+</style>
+</head>
+<body>
+<header id="bar"></header>
+<main id="app" class="wrap"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>
+"use strict";
+const MISSIONS=[
+{id:"l1",title:"Was ist ein Lebewesen?",era:"Biologie · Heft 24.9. · Buch S. 40",teaser:"Wachstum, Bewegung, Fortpflanzung, Reizbarkeit, Stoffwechsel",
+cards:[
+{t:"Mein neues Fach Biologie",x:"Im Heft steht, was dieses Schuljahr dran ist: Wann ist etwas ein Lebewesen? Dann die Wirbeltiere, zum Beispiel Hund, Katze und Frosch. Und die wirbellosen Tiere, zum Beispiel Schmetterlinge und Marienkäfer."},
+{t:"Wachstum und Bewegung",x:"Ein Lebewesen wird größer. Das Meerschweinchen wächst. Ein Lebewesen bewegt sich. Das Meerschweinchen läuft, rennt und tobt. Auch das Zwergkaninchen Moffel im Buch braucht viel Bewegung, damit es gesund bleibt."},
+{t:"Fortpflanzung",x:"Lebewesen bekommen Nachwuchs. Das Meerschweinchen braucht dafür ein männliches Meerschweinchen. So stirbt die Art nicht aus. Beim Zwergkaninchen dauert die Tragzeit etwa 30 Tage."},
+{t:"Reizbarkeit",x:"Lebewesen nehmen Reize aus der Umwelt wahr und reagieren darauf. Sie haben dafür Sinnesorgane wie Augen, Ohren und Nase. Das Meerschweinchen haut ab. Das Kaninchen Moffel läuft in sein Versteck, wenn es erschrickt."},
+{t:"Stoffwechsel und Tod",x:"Lebewesen fressen und scheiden aus. Das nennt man Stoffwechsel. Das Meerschweinchen frisst und kackt. Der Tod beendet das Leben. Ein Meerschweinchen stirbt laut Heft mit 10 Jahren, ein Zwergkaninchen wird im Durchschnitt etwa sieben Jahre alt."},
+{t:"Wie alt werden Tiere?",x:"Das Buch zeigt Höchstalter: Wal 200 Jahre, Schildkröte 150, Mensch 122, Karpfen 100, Kakadu 100, Elefant 70, Pferd 50, Erdkröte 40, Riesenschlange 28. Die Stubenfliege wird 76 Tage alt, die Eintagsfliege nur 4 Stunden."}],
+clip:[
+{big:"Lebewesen",sub:"Woran erkennt man sie?",chips:[{t:"Wachstum",g:0},{t:"Bewegung",g:1},{t:"Fortpflanzung",g:0}],text:"Woran erkennt man ein Lebewesen? An sechs Kennzeichen. Ein Lebewesen wächst und bewegt sich. Es pflanzt sich fort."},
+{big:"Reize",sub:"Sinnesorgane nehmen sie wahr",chips:[{t:"Augen",g:0},{t:"Ohren",g:1},{t:"Nase",g:0}],text:"Lebewesen nehmen mit Augen, Ohren und Nase Reize wahr und reagieren darauf. Das nennt man Reizbarkeit."},
+{big:"Stoffwechsel",sub:"Fressen und ausscheiden",chips:[{t:"fressen",g:0},{t:"ausscheiden",g:1}],text:"Lebewesen fressen und scheiden aus. Das ist der Stoffwechsel. Am Ende beendet der Tod das Leben."},
+{big:"4 Stunden",sub:"Eintagsfliege",chips:[{t:"Stubenfliege 76 Tage",g:0},{t:"Wal 200 Jahre",g:1}],text:"Die Eintagsfliege wird nur vier Stunden alt. Die Stubenfliege 76 Tage. Ein Wal wird bis zu 200 Jahre alt."}],
+qs:[
+{type:"mc",q:"Welches Wort gehört NICHT zu den Kennzeichen der Lebewesen?",opts:["Wachstum","Reizbarkeit","Fellfarbe","Stoffwechsel"],a:2,why:"Die Kennzeichen sind Wachstum, Bewegung, Fortpflanzung, Reizbarkeit und Stoffwechsel. Der Tod beendet das Leben."},
+{type:"mc",q:"Das Kaninchen Moffel erschrickt und läuft ins Versteck. Welches Kennzeichen ist das?",opts:["Wachstum","Reizbarkeit","Fortpflanzung","Stoffwechsel"],a:1,why:"Die Reaktion auf einen Reiz heißt Reizbarkeit."},
+{type:"tf",q:"Stoffwechsel bedeutet: Das Tier frisst und scheidet aus.",a:true,why:"Genau. Was der Körper nicht braucht, scheidet er wieder aus."},
+{type:"mc",q:"Warum braucht ein Meerschweinchen ein männliches Meerschweinchen?",opts:["Zum Spielen","Für die Fortpflanzung, damit die Art nicht ausstirbt","Zum Fressen","Für den Stoffwechsel"],a:1,why:"So steht es im Heft: Fortpflanzung sorgt dafür, dass die Art nicht ausstirbt."},
+{type:"order",q:"Ordne nach Höchstalter, das längste zuerst.",items:["Wal (200 Jahre)","Schildkröte (150 Jahre)","Elefant (70 Jahre)","Stubenfliege (76 Tage)"],why:"Wal 200, Schildkröte 150, Elefant 70 Jahre. Die Stubenfliege wird nur 76 Tage alt."},
+{type:"classify",q:"Welches Kennzeichen ist das?",cats:["Bewegung","Stoffwechsel","Wachstum"],items:[["Das Meerschweinchen rennt und tobt.",0],["Es frisst und kackt.",1],["Es wird größer.",2]],why:"Laufen und toben ist Bewegung. Fressen und ausscheiden ist Stoffwechsel. Größer werden ist Wachstum."}]},
+
+{id:"l2",title:"Ordnung in der Welt der Lebewesen",era:"Biologie · Heft Mindmap",teaser:"Tiere und Pflanzen sortieren",
+cards:[
+{t:"Wir bringen Ordnung",x:"In der Mindmap im Heft sind alle Lebewesen sortiert. Es gibt zwei große Gruppen: Tiere und Pflanzen."},
+{t:"Pflanzen",x:"Zu den Pflanzen gehören Gräser, Sträucher, Bäume und Blumen. Beispiele aus dem Heft: Der Kastanienbaum ist ein Baum. Die Sonnenblume ist eine Blume."},
+{t:"Wirbeltiere",x:"Wirbeltiere haben eine Wirbelsäule. Dazu gehören Fische, Vögel, Amphibien, Reptilien und Säugetiere."},
+{t:"Säugetiere",x:"Im Heft stehen als Säugetiere: Meerschweinchen, Hund, Mensch und Pferd."},
+{t:"Wirbellose Tiere",x:"Wirbellose haben keine Wirbelsäule. Dazu gehören Würmer, Insekten und Weichtiere. Insekten sind zum Beispiel Wespe und Schmetterling. Weichtiere sind Schnecken und Muscheln."}],
+clip:[
+{big:"Tiere oder Pflanzen?",sub:"Die zwei großen Gruppen",chips:[{t:"Tiere",g:1},{t:"Pflanzen",g:0}],text:"Alle Lebewesen lassen sich ordnen. Zuerst in Tiere und Pflanzen."},
+{big:"Pflanzen",sub:"Vier Gruppen im Heft",chips:[{t:"Gräser",g:0},{t:"Sträucher",g:0},{t:"Bäume",g:1},{t:"Blumen",g:1}],text:"Pflanzen sind Gräser, Sträucher, Bäume und Blumen."},
+{big:"Mit Wirbelsäule",sub:"Wirbeltiere",chips:[{t:"Fische",g:0},{t:"Vögel",g:0},{t:"Amphibien",g:0},{t:"Reptilien",g:0},{t:"Säugetiere",g:1}],text:"Wirbeltiere haben eine Wirbelsäule. Es sind Fische, Vögel, Amphibien, Reptilien und Säugetiere."},
+{big:"Ohne Wirbelsäule",sub:"Wirbellose",chips:[{t:"Würmer",g:0},{t:"Insekten",g:1},{t:"Weichtiere",g:0}],text:"Wirbellose Tiere haben keine Wirbelsäule. Das sind Würmer, Insekten und Weichtiere."}],
+qs:[
+{type:"mc",q:"In welche zwei großen Gruppen teilt die Mindmap die Lebewesen?",opts:["Groß und klein","Tiere und Pflanzen","Haustiere und Wildtiere","Land und Wasser"],a:1,why:"Die Mindmap beginnt mit Tiere und Pflanzen."},
+{type:"classify",q:"Wirbeltier oder wirbelloses Tier?",cats:["Wirbeltier","wirbellos"],items:[["Hund",0],["Schmetterling",1],["Pferd",0],["Schnecke",1]],why:"Hund und Pferd sind Säugetiere, also Wirbeltiere. Schmetterling (Insekt) und Schnecke (Weichtier) sind wirbellos."},
+{type:"mc",q:"Welche Gruppe gehört zu den Wirbeltieren?",opts:["Würmer","Insekten","Amphibien","Weichtiere"],a:2,why:"Wirbeltiere sind Fische, Vögel, Amphibien, Reptilien und Säugetiere."},
+{type:"tf",q:"Die Sonnenblume gehört im Heft zu den Blumen.",a:true,why:"Ja. Der Kastanienbaum steht bei den Bäumen."},
+{type:"mc",q:"Wohin gehören Muscheln?",opts:["Zu den Insekten","Zu den Weichtieren","Zu den Fischen","Zu den Säugetieren"],a:1,why:"Schnecken und Muscheln sind Weichtiere."},
+{type:"classify",q:"Pflanze oder Tier?",cats:["Pflanze","Tier"],items:[["Kastanienbaum",0],["Wespe",1],["Sonnenblume",0],["Mensch",1]],why:"Baum und Blume sind Pflanzen. Wespe und Mensch zählen zu den Tieren."}]},
+
+{id:"l3",title:"Vom Wolf zum Hund",era:"Biologie · Heft + Buch S. 46",teaser:"Rudel, Gebiss, Körpersprache und Berufe",
+cards:[
+{t:"Wölfe leben im Rudel",x:"Hunde stammen vom Wolf ab. Wölfe leben in einer Gemeinschaft von 5 bis 12 Tieren mit fester Rangordnung. Sie heißt Rudel. Ein männliches und ein weibliches Leittier führen das Rudel an. Ihr Revier markieren sie mit Urin."},
+{t:"Hetzjäger",x:"Wölfe jagen immer als Gruppe. Sie schleichen sich an und verfolgen die Beute, bis sie erschöpft ist. Einige Wölfe hetzen das Tier, die anderen schneiden ihm den Fluchtweg ab. Wölfe sind Hetzjäger. Sie verständigen sich durch Laute und Körpersprache."},
+{t:"Der Mensch zähmt den Wolf",x:"Vor mehr als 10.000 Jahren begann der Mensch, den Wolf zu zähmen. Man vermutet, dass die Wölfe den Steinzeitmenschen folgten, um an Essensreste zu kommen. Heute gibt es etwa 400 Hunderassen. Der Hund ist das älteste Haustier."},
+{t:"Sinne und Gebiss",x:"Hunde haben ein gutes Gehör und eine empfindliche Nase. Sie hören mehr als wir. Die Nase hat zehnmal mehr Riechzellen als die des Menschen. Der Hund hat ein Raubtiergebiss mit Fangzähnen, Reißzähnen und Schneidezähnen."},
+{t:"Wirbeltier und Zehengänger",x:"Der Hund hat eine bewegliche Wirbelsäule. Das Skelett stützt den Körper. Er tritt nur mit vier Zehen auf und hat stumpfe Krallen, die immer ausgefahren bleiben. Eine dicke Hornhaut und Zehenballen schützen die Pfote. Beim Hecheln kühlt der Hund über die Zunge."},
+{t:"Die Sprache der Hunde",x:"Hunde sprechen nicht mit Worten. Sie zeigen uns trotzdem viel. Man beobachtet die Ohren, die Körperhaltung und die Stellung der Rute genau. So erkennt man, ob sich ein Hund wohlfühlt, spielen will oder unsicher ist."},
+{t:"Hunde mit Beruf",x:"Hunde können wie wir Berufe haben. Im Heft stehen: Lawinenhund, Polizeihund, Blindenhund, Jagdhund, Schulhund, Therapiehund, Filmhund, Familienhund und Schlittenhund."}],
+clip:[
+{big:"Das Rudel",sub:"5 bis 12 Wölfe",chips:[{t:"Rangordnung",g:0},{t:"Leittiere",g:1},{t:"Revier",g:0}],text:"Wölfe leben im Rudel, mit fünf bis zwölf Tieren. Ein Leittier-Paar führt das Rudel an."},
+{big:"Hetzjäger",sub:"Gemeinsam jagen",chips:[{t:"anschleichen",g:0},{t:"verfolgen",g:1},{t:"Fluchtweg abschneiden",g:0}],text:"Wölfe sind Hetzjäger. Sie jagen zusammen, bis die Beute erschöpft ist."},
+{big:"10.000 Jahre",sub:"Vom Wolf zum Hund",chips:[{t:"Essensreste",g:0},{t:"gezähmt",g:1},{t:"400 Rassen",g:1}],text:"Vor mehr als zehntausend Jahren begann der Mensch, Wölfe zu zähmen. Heute gibt es etwa vierhundert Hunderassen."},
+{big:"Nase und Ohr",sub:"Hunde-Superkräfte",chips:[{t:"10 mal mehr Riechzellen",g:1},{t:"gutes Gehör",g:0}],text:"Hunde haben ein sehr gutes Gehör. Ihre Nase hat zehnmal mehr Riechzellen als unsere."},
+{big:"Hunde mit Beruf",sub:"Helfer im Alltag",chips:[{t:"Lawinenhund",g:0},{t:"Blindenhund",g:1},{t:"Polizeihund",g:0},{t:"Schlittenhund",g:0}],text:"Hunde helfen uns im Alltag. Sie sind zum Beispiel Lawinenhund, Blindenhund, Polizeihund oder Schlittenhund."}],
+qs:[
+{type:"mc",q:"Wie heißt die Gemeinschaft, in der Wölfe leben?",opts:["Herde","Rudel","Kolonie","Schwarm"],a:1,why:"Ein Wolfsrudel hat 5 bis 12 Tiere."},
+{type:"mc",q:"Warum folgten Wölfe den Steinzeitmenschen?",opts:["Wegen der Wärme","Um an Essensreste zu kommen","Zum Spielen","Wegen der Hütten"],a:1,why:"So vermutet man es im Arbeitsblatt."},
+{type:"tf",q:"Hunde stammen vom Wolf ab.",a:true,why:"Alle etwa 400 Hunderassen stammen vom Wolf ab."},
+{type:"mc",q:"Was macht der Hund beim Hecheln?",opts:["Er kühlt sich über die Zunge","Er schläft ein","Er markiert sein Revier","Er jagt"],a:0,why:"Durch Hecheln verdunstet Wasser über die Zunge. So kühlt der Hund seinen Körper."},
+{type:"classify",q:"Welcher Zahn macht was?",cats:["Fangzähne","Reißzähne","Schneidezähne"],items:[["Greifen die Beute",0],["Reißen Fleisch ab und zerkleinern es",1],["Zupfen Fleischreste vom Knochen",2]],why:"Fangzähne (Eckzähne) greifen. Backenzähne heißen Reißzähne. Schneidezähne zupfen Reste ab."},
+{type:"classify",q:"Wie heißt der Helfer?",cats:["Blindenhund","Lawinenhund","Schlittenhund"],items:[["Führt Menschen, die nicht sehen können",0],["Hilft bei Schnee und Bergen",1],["Zieht im Winter einen Schlitten",2]],why:"Das sind drei der Hunde-Berufe aus deinem Heft."}]},
+
+{id:"l4",title:"Katzen sind Säugetiere",era:"Biologie · Heft 8.10. · Buch S. 50–52",teaser:"Schleichjäger mit Samtpfoten",
+cards:[
+{t:"Alle Katzen sind Säugetiere",x:"Egal ob Tiger, Löwe oder Hauskatze: Alle Katzen sind Säugetiere. Man erkennt das an drei Dingen. Erstens: Die Weibchen bringen ihre Babys lebend zur Welt. Zweitens: Schon bei der Geburt sind die Tiere behaart. Drittens: Die Mutter wärmt und säugt ihre Babys, sie gibt ihnen Milch, bis sie groß genug sind."},
+{t:"Katzenkinder sind hilflos",x:"Nach der Paarung dauert es etwa zwei Monate, bis das Weibchen die Jungen zur Welt bringt. Sie sind hilflos, blind und kaum behaart. Solche Junge heißen Nesthocker. Die Mutter wärmt und säubert sie. Das nennt man Brutpflege. Nach einer Woche öffnen die Kätzchen die Augen, nach drei Wochen wachsen die Zähne und mit etwa einem Vierteljahr sind sie selbstständig."},
+{t:"Die Katze auf der Jagd",x:"Katzen sind Einzelgänger. Sie leben und jagen allein. Sie fangen Mäuse, Vögel und Ratten. In geduckter Haltung schleichen sie sich leise an, deshalb heißen sie Schleichjäger. Mit den Eckzähnen beißt sie in den Nacken der Beute. Katzen haben ein Fleischfressergebiss."},
+{t:"Zehengänger mit Krallen",x:"Katzen sind Zehengänger. Sie treten nur mit den Zehen auf. Die Krallen sind zwischen den Fußballen eingezogen. Beim Sprung fährt die Katze sie aus und packt die Beute. Die Fußballen machen leises Gehen möglich. Katzen kratzen, um ihre Krallen zu schärfen."},
+{t:"Jäger in der Dämmerung",x:"Katzen jagen meist in der Dämmerung. Ihre Augen sind sehr lichtempfindlich, deshalb sehen sie im Halbdunkeln gut. Katzenaugen leuchten, wenn Licht hineinfällt. Das feine Gehör und die Schnurrhaare helfen bei der Jagd. Mit den Schnurrhaaren ertasten sie ihre Umgebung."},
+{t:"Gleichgewicht und Sauberkeit",x:"Der Schwanz hilft der Katze beim Balancieren. Fällt sie aus der Höhe, landet sie immer auf allen vieren. Katzen sind reinlich und lecken ihr Fell sauber. Mit dem Geruch ihres Urins markieren sie ihr Revier."}],
+clip:[
+{big:"Säugetier",sub:"Das erkennt man an drei Dingen",chips:[{t:"lebende Babys",g:1},{t:"behaart",g:0},{t:"Milch",g:1}],text:"Katzen sind Säugetiere. Die Weibchen bringen lebende Junge zur Welt. Die Jungen sind behaart und trinken Milch bei der Mutter."},
+{big:"Schleichjäger",sub:"Leise und allein",chips:[{t:"Einzelgänger",g:0},{t:"Samtpfoten",g:1},{t:"Krallen ausfahren",g:0}],text:"Katzen sind Einzelgänger und Schleichjäger. Sie treten leise auf und fahren erst beim Sprung die Krallen aus."},
+{big:"Nachtsicht",sub:"Jäger in der Dämmerung",chips:[{t:"lichtempfindliche Augen",g:1},{t:"feines Gehör",g:0},{t:"Schnurrhaare",g:0}],text:"Katzen jagen in der Dämmerung. Ihre Augen sind sehr lichtempfindlich. Dazu kommen ein feines Gehör und Schnurrhaare."},
+{big:"Balance",sub:"Der Schwanz hilft",chips:[{t:"auf allen vieren landen",g:1}],text:"Der Schwanz hilft beim Gleichgewicht. Darum landet eine Katze beim Fallen immer auf allen vieren."}],
+qs:[
+{type:"mc",q:"Welche Aussage passt NICHT zu den Säugetieren?",opts:["Sie bringen lebende Junge zur Welt","Sie legen Eier im Nest","Sie sind schon bei der Geburt behaart","Die Mutter säugt die Jungen"],a:1,why:"Säugetiere bringen lebende Junge zur Welt, sie legen keine Eier."},
+{type:"mc",q:"Wie heißen Junge, die bei der Geburt hilflos und blind sind?",opts:["Nestflüchter","Nesthocker","Einzelgänger","Schleichjäger"],a:1,why:"Katzenkinder sind Nesthocker."},
+{type:"mc",q:"Warum heißen Katzen Schleichjäger?",opts:["Sie laufen langsam","Sie schleichen sich leise geduckt an die Beute an","Sie jagen im Rudel","Sie jagen nur im Wasser"],a:1,why:"Das kleinste Geräusch würde die Beute warnen."},
+{type:"tf",q:"Katzen sind Einzelgänger.",a:true,why:"Sie leben und jagen allein."},
+{type:"classify",q:"Wozu dient das?",cats:["Schwanz","Schnurrhaare","Krallen","Augen"],items:[["Zum Balancieren",0],["Um Dinge zu ertasten",1],["Zum Klettern und Packen",2],["Sehen im Dunkeln",3]],why:"Das steht in deiner Katzen-Zeichnung im Heft."},
+{type:"order",q:"So entwickeln sich Kätzchen. Was kommt zuerst?",items:["Geburt: blind und hilflos","Nach 1 Woche: Augen öffnen sich","Nach 3 Wochen: Zähne wachsen","Nach etwa einem Vierteljahr: selbstständig"],why:"Zuerst Geburt, nach einer Woche die Augen, nach drei Wochen die Zähne und nach etwa drei Monaten selbstständig."}]},
+{id:"l5",title:"Das Rind – Nutztier und Wiederkäuer",era:"Biologie · Heft 17./19.9. · Buch S. 56–57",teaser:"Kuh, Bulle, Ochse und der Weg durch vier Mägen",
+cards:[
+{t:"Wer ist wer beim Rind?",x:"Das Kalb ist das Baby. Die Kuh ist ein weibliches Tier, das schon Kinder bekommen hat. Die Färse ist eine weibliche Kuh, die noch keine Kinder hat. Der Bulle ist ein männliches Tier. Der Ochse ist ein kastriertes männliches Tier."},
+{t:"Vom Auerochsen zur Kuh",x:"Unsere Kühe stammen von den Auerochsen ab. Die lebten früher in kleinen Herden in Wäldern und auf Weiden. Vor 8000 Jahren begann der Mensch, sie zu zähmen. Rinder sind Herdentiere. In der Gruppe fühlen sie sich am wohlsten."},
+{t:"Nutzen vom Rind",x:"Haare für Schuhe, Haut für Leder, Milch für Käse, Butter und Joghurt, Hörner und Hufe für Knöpfe, Dünger und früher auch Trinkgefäße. Mit Kraftfutter werden die Kühe schneller dick und schwer, das bringt mehr Fleisch und mehr Geld. Damit sie sich wohlfühlen, brauchen sie aber Auslauf auf der Wiese."},
+{t:"Pflanzenfressergebiss",x:"Rinder haben im Oberkiefer keine Schneidezähne. Sie umfassen das Gras mit der rauen, beweglichen Zunge und rupfen es ab. Dabei drücken sie es gegen die Knorpelleiste. Erst beim Wiederkäuen kommen die kräftigen Backenzähne zum Einsatz. Man nennt sie auch Mahlzähne."},
+{t:"Der Weg der Nahrung",x:"Erst frisst die Kuh im Maul das Gras und zerkaut es grob. Im Pansen wird es eingeweicht. Im Netzmagen entstehen mundgerechte Stücke, die das Rind aufstößt. Im Maul wird es gründlich gekaut und wieder geschluckt. Im Blättermagen wird Wasser herausgepresst. Im Labmagen beginnt die eigentliche Verdauung. Im Darm werden die Nährstoffe aufgenommen und im Körper verteilt."},
+{t:"Zehenspitzengänger und Paarhufer",x:"Das bis zu 700 kg schwere Rind tritt nur mit den Spitzen der beiden mittleren Zehen auf. Um jede Zehe ist ein Huf aus Horn. Deshalb heißen Rinder auch Paarhufer. Die Hufe spreizen sich beim Auftreten, so sinkt das Rind im weichen Boden nicht ein."},
+{t:"Zahlen zur Kuh",x:"Rinder fressen den ganzen Tag. Sie brauchen etwa 70 kg Futter täglich, weil Gras wenig Nährstoffe enthält. Hochleistungskühe geben bis zu 40 Liter Milch am Tag. Der Darm ist 50 bis 60 Meter lang."}],
+clip:[
+{big:"Kalb, Kuh, Bulle",sub:"Wie heißt das Rind?",chips:[{t:"Kalb = Baby",g:0},{t:"Färse",g:0},{t:"Ochse = kastriert",g:1}],text:"Das Baby heißt Kalb. Die Kuh hat schon Kinder, die Färse noch nicht. Der Bulle ist männlich, der Ochse ist kastriert."},
+{big:"8000 Jahre",sub:"Vom Auerochsen zur Kuh",chips:[{t:"Auerochse",g:1},{t:"Herdentier",g:0},{t:"gezähmt",g:0}],text:"Vor achttausend Jahren begann der Mensch, die Auerochsen zu zähmen. Daraus wurden unsere Kühe."},
+{big:"Vier Mägen",sub:"Erst schlucken, dann kauen",chips:[{t:"Pansen",g:1},{t:"Netzmagen",g:0},{t:"Blättermagen",g:0},{t:"Labmagen",g:1}],text:"Das Gras wandert in den Pansen und den Netzmagen. Dann kommt es wieder hoch und wird gekaut. Danach geht es in den Blättermagen und den Labmagen."},
+{big:"Wiederkäuer",sub:"Fressen den ganzen Tag",chips:[{t:"70 kg Futter",g:1},{t:"40 l Milch",g:1}],text:"Rinder fressen den ganzen Tag, etwa siebzig Kilo Futter. Eine Hochleistungskuh gibt bis zu vierzig Liter Milch."}],
+qs:[
+{type:"classify",q:"Wie heißt das Rind?",cats:["Kalb","Kuh","Färse","Bulle","Ochse"],items:[["Baby",0],["Weiblich, hat schon Kinder",1],["Weiblich, hat noch keine Kinder",2],["Männliches Tier",3],["Kastriertes männliches Tier",4]],why:"Genau so steht es auf dem Blatt im Heft."},
+{type:"order",q:"Der Weg der Nahrung bei der Kuh. Was kommt zuerst?",items:["Maul","Pansen","Netzmagen","Maul (wiederkäuen)","Blättermagen","Labmagen","Darm"],why:"Maul, Pansen, Netzmagen, wieder ins Maul, Blättermagen, Labmagen, Darm."},
+{type:"mc",q:"Wo findet die eigentliche Verdauung statt?",opts:["Im Pansen","Im Netzmagen","Im Labmagen","Im Maul"],a:2,why:"Im Labmagen zersetzen Verdauungssäfte die Nahrung in ihre wertvollen Bestandteile."},
+{type:"mc",q:"Was passiert im Blättermagen?",opts:["Das Gras wird eingeweicht","Überschüssiges Wasser wird herausgepresst","Nährstoffe gehen ins Blut","Das Gras wird abgerupft"],a:1,why:"Aus dem Nahrungsbrei wird Wasser herausgepresst."},
+{type:"classify",q:"Nutztier oder nicht? So steht es im Heft.",cats:["nützlich","nicht nützlich"],items:[["Kuh",0],["Hund",0],["Goldfisch",1],["Katze",1],["Pferd",0],["Elefant",1]],why:"Im Heft stehen Kuh, Hund und Pferd bei „nützlich“, Goldfisch, Katze und Elefant bei „unnütz“."},
+{type:"mc",q:"Wofür wird die Haut vom Rind verwendet?",opts:["Für Butter","Für Leder","Für Knöpfe","Für Dünger"],a:1,why:"Haut gibt Leder, Haare werden für Schuhe genutzt, Milch für Käse, Butter und Joghurt."}]},
+
+{id:"l6",title:"Das Pferd",era:"Biologie · Heft 12.11. · Buch S. 58–59",teaser:"Haltung, Arten und Körperbau",
+cards:[
+{t:"Haltung von Pferden",x:"Im Heft stehen vier Regeln. Eins: Kein Pferd alleine halten. Zwei: Viel Platz. Drei: Auslauf ist wichtig. Vier: Reinigung ist wichtig. Pferde sind Herdentiere und brauchen Artgenossen und viel Bewegung. Zur Pferdehaltung gehören auch das Striegeln, die Hufreinigung und das Ausmisten des Stalles."},
+{t:"Ernährung",x:"Pferde fressen den ganzen Tag, weil es sehr lange dauert, bis sie satt werden. Sie haben einen kleinen Magen, der nur wenig Futter aufnehmen kann. Deshalb fressen sie immer wieder kleine Portionen. Den Hauptteil der Verdauung machen der lange Dünndarm und der riesige Blinddarm."},
+{t:"Pferdearten",x:"Kaltblutpferde sind kräftig und ruhig. Sie arbeiten als Zugtiere. Vollblutpferde sind temperamentvolle, schnelle Rennpferde. Die meisten Freizeitpferde sind Warmblutpferde, also Reittiere. Achtung: Im Heft stehen Warmblut und Vollblut vertauscht. Das Buch auf Seite 58 sagt es so. Die Namen haben nichts mit der Temperatur des Blutes zu tun, sondern beschreiben das Temperament. Ponys sind kleine Pferde bis 1,50 Meter."},
+{t:"Der Körperbau",x:"Das Bein des Pferdes im Heft hat diese Knochen von oben nach unten: Becken, Oberschenkelknochen, Unterschenkelknochen, Fußwurzelknochen, Mittelfußknochen und Zehenknochen."},
+{t:"Zehenspitzengänger",x:"Pferde treten nur mit der Spitze der Mittelzehe auf. Ein Huf aus Horn schützt diese Zehe. Pferde sind Unpaarhufer. Auf hartem Untergrund schützt ein Hufeisen den Huf. Ein Pferd frisst Gras mit den weichen Lippen und rupft es mit den schräg gestellten Schneidezähnen ab."},
+{t:"Gangarten",x:"Es gibt drei Gangarten: Schritt, Trab und Galopp. Im Schritt könntest du nebenherlaufen. Beim Trab brauchst du schon ein Fahrrad. Gute Rennpferde laufen bis zu 90 Kilometer pro Stunde."}],
+clip:[
+{big:"Pferde sind Herdentiere",sub:"Vier Regeln",chips:[{t:"nie allein",g:1},{t:"viel Platz",g:0},{t:"Auslauf",g:0},{t:"Reinigung",g:0}],text:"Pferde sind Herdentiere. Man hält nie ein Pferd allein. Sie brauchen viel Platz, Auslauf und einen sauberen Stall."},
+{big:"Dauerfresser",sub:"Kleiner Magen",chips:[{t:"kleine Portionen",g:1},{t:"Blinddarm",g:0}],text:"Pferde haben einen kleinen Magen. Darum fressen sie den ganzen Tag immer wieder kleine Portionen."},
+{big:"Pferdearten",sub:"Nach Temperament",chips:[{t:"Kaltblut: kräftig, ruhig",g:0},{t:"Vollblut: Rennpferd",g:1},{t:"Warmblut: Reitpferd",g:0}],text:"Kaltblüter sind kräftig und ruhig. Vollblüter sind schnelle Rennpferde. Warmblüter sind meist Reitpferde."},
+{big:"Schritt, Trab, Galopp",sub:"Bis 90 km/h",chips:[{t:"Schritt",g:0},{t:"Trab",g:0},{t:"Galopp",g:1}],text:"Pferde laufen in drei Gangarten: Schritt, Trab und Galopp. Gute Rennpferde schaffen bis zu neunzig Kilometer pro Stunde."}],
+qs:[
+{type:"mc",q:"Warum soll man ein Pferd nie allein halten?",opts:["Es wird zu schwer","Pferde sind Herdentiere","Es frisst zu wenig","Es braucht kein Futter"],a:1,why:"Herdentiere brauchen Artgenossen."},
+{type:"mc",q:"Warum fressen Pferde fast den ganzen Tag?",opts:["Sie haben einen kleinen Magen und müssen oft kleine Portionen fressen","Sie haben vier Mägen","Sie haben keine Zähne","Sie mögen kein Gras"],a:0,why:"Der Magen nimmt nur wenig auf."},
+{type:"classify",q:"Welche Pferdeart ist das? (Nach dem Buch)",cats:["Kaltblut","Vollblut","Warmblut"],items:[["Kräftig und ruhig, Zugtier",0],["Temperamentvoll und schnell, Rennpferd",1],["Meist Freizeitpferd, Reittier",2]],why:"So steht es im Buch auf Seite 58."},
+{type:"order",q:"Knochen im Pferdebein von oben nach unten.",items:["Becken","Oberschenkelknochen","Unterschenkelknochen","Fußwurzelknochen","Mittelfußknochen","Zehenknochen"],why:"So sind die Beschriftungen im Heft von oben nach unten."},
+{type:"mc",q:"Was ist ein Pferd?",opts:["Zehenspitzengänger und Unpaarhufer","Paarhufer","Zehengänger mit Krallen","Wiederkäuer"],a:0,why:"Das Pferd hat einen Huf an jedem Fuß."},
+{type:"order",q:"Gangarten, vom langsamsten zum schnellsten.",items:["Schritt","Trab","Galopp"],why:"Schritt, Trab, Galopp."}]},
+
+{id:"l7",title:"Das Eichhörnchen",era:"Biologie · Heft 22.10. · Buch S. 62",teaser:"Kletterkünstler mit Nagezähnen",
+cards:[
+{t:"Der Körper",x:"Auf der Zeichnung im Heft: Der Schwanz hilft beim Gleichgewicht. Schnurrhaare und Nase sind zum Riechen und Tasten. Die Ohren sind zum Hören. Die Tatzen haben Krallen. Die Pfoten sind Sprungbeine. Die Fellfarbe ist braun."},
+{t:"Kletterkünstler",x:"Die langen, scharfen, gekrümmten Krallen haken sich in die Rinde ein. Eichhörnchen können sogar kopfabwärts klettern. Der lange, buschige Schwanz hilft beim Klettern und Springen, das Gleichgewicht zu halten. Eichhörnchen können sich gut tarnen."},
+{t:"Der Kobel",x:"Eichhörnchen kommen im Kobel zur Welt, hoch oben in den Baumkronen. Der Kobel ist ein kugelförmiges Nest aus verflochtenen Zweigen, mit Moos und Gras gepolstert und mit einem wasserdichten Dach. Im Frühjahr bringt das Weibchen zwei bis fünf nackte, blinde Junge zur Welt. Sie sind Nesthocker."},
+{t:"Nagetiergebiss",x:"Eichhörnchen sind Nagetiere. Sie haben im Ober- und Unterkiefer je ein Paar kräftige, scharfe Schneidezähne, die Nagezähne. Damit knacken sie jede Nuss. Die Nagezähne nutzen sich ab, wachsen aber ständig nach. Hinten sitzen die Backenzähne."},
+{t:"Nahrung und Winter",x:"Eichhörnchen fressen Bucheckern, Eicheln, Knospen, Samen, Pilze, Nüsse, Insekten und Würmer. Im Winter halten sie Winterruhe im Kobel. Sie wachen immer wieder auf und fressen von ihren Vorräten aus dem Herbst."},
+{t:"Vergessene Vorräte",x:"Mit ihrem sehr guten Geruchssinn finden Eichhörnchen fast alle Verstecke wieder. Manche Vorräte finden sie aber nicht mehr. Damit helfen sie der Umwelt: Irgendwann wachsen daraus Bäume und Büsche."}],
+clip:[
+{big:"Kletterkünstler",sub:"Krallen und Schwanz",chips:[{t:"scharfe Krallen",g:1},{t:"buschiger Schwanz",g:0}],text:"Eichhörnchen sind Kletterkünstler. Mit den scharfen Krallen halten sie sich fest. Der buschige Schwanz hilft beim Gleichgewicht."},
+{big:"Der Kobel",sub:"Nest in den Baumkronen",chips:[{t:"Zweige",g:0},{t:"Moos",g:0},{t:"wasserdichtes Dach",g:1}],text:"Der Kobel ist ein kugelförmiges Nest hoch in den Bäumen. Es hat ein wasserdichtes Dach."},
+{big:"Nagezähne",sub:"Wachsen immer nach",chips:[{t:"Nüsse knacken",g:1},{t:"nutzen sich ab",g:0}],text:"Eichhörnchen haben Nagezähne. Damit knacken sie harte Nüsse. Die Zähne wachsen ständig nach."},
+{big:"Vorräte",sub:"Helfer der Natur",chips:[{t:"Winterruhe",g:0},{t:"vergessene Verstecke",g:1},{t:"neue Bäume",g:1}],text:"Im Winter fressen sie von ihren Vorräten. Was sie vergessen, kann zu neuen Bäumen und Büschen wachsen."}],
+qs:[
+{type:"mc",q:"Wozu hilft der Schwanz beim Eichhörnchen?",opts:["Zum Graben","Für das Gleichgewicht","Zum Fressen","Zum Schwimmen"],a:1,why:"Schwanz = Gleichgewicht."},
+{type:"mc",q:"Wie heißt das Nest vom Eichhörnchen?",opts:["Sasse","Bau","Kobel","Stall"],a:2,why:"Der Kobel ist ein kugelförmiges Nest in den Baumkronen."},
+{type:"tf",q:"Die Nagezähne des Eichhörnchens wachsen ständig nach.",a:true,why:"Sie nutzen sich beim Nagen ab und wachsen nach."},
+{type:"tf",q:"Junge Eichhörnchen sind Nestflüchter.",a:false,why:"Sie kommen nackt und blind zur Welt, das sind Nesthocker."},
+{type:"classify",q:"Welches Körperteil macht was?",cats:["Schwanz","Schnurrhaare + Nase","Ohr","Pfoten"],items:[["Gleichgewicht",0],["Riechen",1],["Hören",2],["Sprungbeine",3]],why:"So hast du es im Heft zugeordnet."},
+{type:"mc",q:"Wie helfen Eichhörnchen der Umwelt?",opts:["Sie verbrauchen alle Nüsse","Vergessene Vorräte wachsen zu Bäumen und Büschen","Sie bauen Wege","Sie fressen Gras"],a:1,why:"Das steht in deinem Heft bei Aufgabe 4."}]},
+
+{id:"l8",title:"Feldhase und Wildkaninchen",era:"Biologie · Heft 5.11. · Buch S. 64–65",teaser:"Zwei Verwandte, zwei Lebensweisen",
+cards:[
+{t:"Vergleichstabelle im Heft",x:"Familie: Der Feldhase ist Einzelgänger, der Nachwuchs ist wichtig. Wildkaninchen leben in großen Kolonien, also zusammen. Lebensraum: Feldhase auf Wiesen, Weiden, Feldern und am Waldrand. Wildkaninchen auf trockenem, sonnigem Boden. Besondere Fähigkeiten: Der Hase hört gut, das Kaninchen buddelt gut."},
+{t:"Nachkommen",x:"Die Häsin bringt bis zu vier- bis fünfmal im Jahr drei bis fünf Junge zur Welt. Die Jungen haben Fell, Zähne und offene Augen, sie sind Nestflüchter. Das Kaninchen hat vier- bis fünfmal im Jahr vier bis zehn Junge. Sie werden nackt, blind und zahnlos geboren, sind also Nesthocker. Nach etwa vier Wochen sind sie selbstständig."},
+{t:"Der Feldhase auf der Flucht",x:"Der Feldhase nutzt als Lager eine Mulde, die Sasse. Kommt man zu nahe, rennt er los, bis zu 65 km/h schnell. Er schlägt Haken und springt bis zu zwei Meter hoch. Er hört besonders gut und kann Geräusche genau orten. Sein Geruchssinn ist auch gut."},
+{t:"Gesichtsfeld",x:"Das Gesichtsfeld ist der Bereich, den das Auge erfasst, ohne den Kopf zu bewegen. Hasen und Kaninchen haben die Augen seitlich am Kopf. Ihr Gesichtsfeld ist 360 Grad. Beim Menschen sind es 200 Grad. Der Hase sieht vor allem Bewegungen und flieht bei Gefahr sofort."},
+{t:"Der Wildkaninchenbau",x:"Wildkaninchen legen weit verzweigte unterirdische Baue in trockenen, sandigen Böden an. Im Bau gibt es Nestkammer, Fallröhre, Blindröhre, Laufröhre und Kammer."},
+{t:"Probleme und Menschennähe",x:"Der Bestand an Feldhasen geht zurück. Hecken gibt es weniger, es wird mehr Mais angebaut und es fehlt die Vielfalt an Feldpflanzen. Wildkaninchen vermehren sich in Parks so stark, dass sie zur Plage werden können. Tiere, die in der Nähe von Menschen leben, nennt man Kulturfolger."}],
+clip:[
+{big:"Hase gegen Kaninchen",sub:"Wer lebt wie?",chips:[{t:"Hase: Einzelgänger",g:1},{t:"Kaninchen: Kolonie",g:0}],text:"Der Feldhase ist ein Einzelgänger. Wildkaninchen leben in großen Kolonien."},
+{big:"65 km/h",sub:"Der Feldhase flieht",chips:[{t:"Haken schlagen",g:0},{t:"2 m hoch springen",g:1},{t:"Sasse",g:0}],text:"Der Feldhase rennt bis zu fünfundsechzig Kilometer pro Stunde, schlägt Haken und springt zwei Meter hoch."},
+{big:"360 Grad",sub:"Rundumblick",chips:[{t:"Hase 360°",g:1},{t:"Mensch 200°",g:0}],text:"Hasen sehen fast rundherum. Ihr Gesichtsfeld ist dreihundertsechzig Grad groß. Wir Menschen sehen zweihundert Grad."},
+{big:"Der Bau",sub:"Wildkaninchen graben",chips:[{t:"Nestkammer",g:0},{t:"Fallröhre",g:0},{t:"Laufröhre",g:1}],text:"Wildkaninchen graben weit verzweigte Baue mit Nestkammer, Fallröhre und Laufröhre."}],
+qs:[
+{type:"classify",q:"Hase oder Kaninchen?",cats:["Feldhase","Wildkaninchen"],items:[["Einzelgänger",0],["Lebt in großen Kolonien",1],["Hört besonders gut",0],["Buddelt gut",1]],why:"So hast du die Tabelle im Heft ausgefüllt."},
+{type:"mc",q:"Was ist die Sasse?",opts:["Der Bau der Kaninchen","Die Mulde als Lager des Feldhasen","Das Nest vom Eichhörnchen","Die Gruppe der Wölfe"],a:1,why:"Die Sasse ist eine fertige oder selbst gegrabene Mulde."},
+{type:"mc",q:"Welche Jungen sind Nestflüchter?",opts:["Junge Feldhasen","Junge Wildkaninchen","Junge Katzen","Junge Eichhörnchen"],a:0,why:"Junge Feldhasen kommen mit Fell, Zähnen und offenen Augen zur Welt."},
+{type:"tf",q:"Junge Wildkaninchen sind Nesthocker.",a:true,why:"Sie werden nackt, blind und zahnlos geboren."},
+{type:"mc",q:"Wie groß ist das Gesichtsfeld des Hasen?",opts:["120 Grad","200 Grad","360 Grad","90 Grad"],a:2,why:"Hase 360 Grad, Mensch 200 Grad."},
+{type:"mc",q:"Warum ist der Feldhase in Deutschland bedroht?",opts:["Lebensräume werden zerstört, Hecken fehlen, es gibt weniger Feldpflanzen","Er hat zu wenige Feinde","Er mag keine Wiesen","Er schläft zu viel"],a:0,why:"Das steht im Buch auf Seite 64."}]},
+
+{id:"boss",boss:true,title:"Tierprüfung",era:"Große Prüfung",teaser:"Acht Fragen aus allen Kapiteln",intro:"Jetzt geht es um alles. Du bekommst acht zufällige Fragen aus allen Kapiteln über Hund, Katze, Rind, Pferd, Eichhörnchen, Hase und Kaninchen."}
+];
+
+/* ---------- Hilfen ---------- */
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[b[i],b[j]]=[b[j],b[i]]}return b};
+const pick=a=>a[Math.random()*a.length|0];
+const S0='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const IC={
+ star:'<path fill="currentColor" d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7-6-3.3-6 3.3 1.3-6.7-5-4.7 6.8-.8z"/>',
+ play:'<path fill="currentColor" d="M8 5v14l11-7z"/>',
+ pause:'<path fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
+ stop:'<path fill="currentColor" d="M6 6h12v12H6z"/>',
+ flame:'<path fill="currentColor" d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>',
+ lock:`<g ${S0}><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g>`,
+ check:`<path ${S0} d="M5 12.5l4.5 4.5L19 7"/>`,
+ x:`<path ${S0} d="M6 6l12 12M18 6L6 18"/>`,
+ back:`<path ${S0} d="M15 5l-7 7 7 7"/>`,
+ headphones:`<path ${S0} d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/>`,
+ book:`<path ${S0} d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M8 7h7"/>`,
+ clock:`<g ${S0}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>`,
+ flag:`<path ${S0} d="M5 21V4M5 4h12l-2 4 2 4H5"/>`,
+ trophy:`<path ${S0} d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/>`,
+ on:`<path ${S0} d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>`,
+ off:`<path ${S0} d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>`,
+ spark:`<path ${S0} d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>`
+};
+const icon=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const BADGES=[
+ {id:"first",name:"Erstes Kapitel",desc:"Kapitel geschafft",ic:"flag"},
+ {id:"stars3",name:"Fehlerfrei",desc:"3 Sterne in einem Kapitel",ic:"star"},
+ {id:"combo5",name:"Serie ×5",desc:"5 richtige in Folge",ic:"flame"},
+ {id:"listen",name:"Zuhörer",desc:"Ein Kapitel ganz angehört",ic:"headphones"},
+ {id:"doku",name:"Dokufilmer",desc:"Den Dokufilm ganz gesehen",ic:"play"},
+ {id:"film",name:"Filmfan",desc:"Einen Clip zu Ende gesehen",ic:"play"},
+ {id:"order",name:"Ordnungsprofi",desc:"Reihenfolge auf Anhieb",ic:"clock"},
+ {id:"all",name:"Tierkenner",desc:"Alle acht Kapitel",ic:"book"},
+ {id:"boss",name:"Tierprüfung bestanden",desc:"Große Prüfung bestanden",ic:"trophy"}];
+const RANKS=[[0,"Tierfreund"],[400,"Tierpfleger"],[1000,"Spurenleser"],[1800,"Tierforscher"],[2800,"Biologe"],[3800,"Zoodirektor"]];
+function rank(xp){let i=0;RANKS.forEach((r,k)=>{if(xp>=r[0])i=k});const lo=RANKS[i][0],nx=RANKS[i+1];return{i,name:RANKS[i][1],lo,hi:nx?nx[0]:null,next:nx?nx[1]:null,pct:nx?(xp-lo)/(nx[0]-lo):1}}
+
+/* ---------- Speicher ---------- */
+const KEY="tierwelt5.v1";
+const DEF=()=>({xp:0,m:{},b:{},mute:false,rate:1});
+let S=(()=>{try{const r=localStorage.getItem(KEY);if(r)return Object.assign(DEF(),JSON.parse(r))}catch(e){}return DEF()})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const MI=id=>MISSIONS.find(m=>m.id===id);
+const stars=id=>(S.m[id]||{}).stars||0;
+const core=MISSIONS.filter(m=>!m.boss);
+const unlocked=()=>true;
+/* Bester Anteil richtiger Antworten (0 bis 1), null = noch nicht versucht */
+const ratio=id=>{const r=S.m[id];if(!r||!r.tries)return null;if(typeof r.pct==="number")return r.pct;const mm=MI(id);return Math.min(1,(r.best||0)/(mm.boss?8:mm.qs.length))};
+/* g = alles richtig, y = ab 80 %, r = unter 80 %, n = offen */
+const tone4=id=>{const p=ratio(id);return p===null?"n":p>=.999?"g":p>=.8?"y":"r"};
+const TONE_TXT={g:"alles richtig",y:"mindestens 80 % richtig",r:"unter 80 % richtig",n:"noch nicht gespielt"};
+
+/* ---------- Ton, Konfetti, Hinweise ---------- */
+let ac=null;
+function tone(f,t,d,type="sine",v=.07){if(S.mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+t;o.type=type;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.start(t0);o.stop(t0+d+.03)}catch(e){}}
+const sfx={ok:()=>{tone(660,0,.12);tone(880,.1,.2)},bad:()=>tone(200,0,.25,"triangle",.1),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.28)),tap:()=>tone(520,0,.05,"sine",.04)};
+function confetti(){
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const c=$("#fx"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+ const st=getComputedStyle(document.documentElement);
+ const cols=["--primary","--xp","--good","--bad"].map(v=>st.getPropertyValue(v).trim()||"#888");
+ const P=Array.from({length:150},()=>({x:innerWidth/2,y:innerHeight*.35,vx:(Math.random()-.5)*15,vy:-Math.random()*13-4,s:6+Math.random()*6,c:cols[Math.random()*4|0],r:Math.random()*6,vr:(Math.random()-.5)*.4}));
+ let f=0;(function step(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);x.restore()});if(++f<140)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)})();
+}
+let toastT=0,NEWB=[];
+function badge(id){if(S.b[id])return;S.b[id]=1;save();NEWB.push(id);const b=BADGES.find(x=>x.id===id),t=$("#toast");t.innerHTML=icon(b.ic,20)+"Neues Abzeichen: "+esc(b.name);t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3200);sfx.win()}
+
+/* ---------- Vorlesen ---------- */
+const TTS={ok:"speechSynthesis" in window,voice:null,de:true};
+function pickVoice(){if(!TTS.ok)return;const v=speechSynthesis.getVoices();if(!v.length)return;TTS.voice=v.find(x=>/^de[-_]DE/i.test(x.lang))||v.find(x=>/^de/i.test(x.lang))||null;TTS.de=!!TTS.voice}
+if(TTS.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+let gen=0,keep=null,wd=0,tm=0;
+function hush(){gen++;clearTimeout(wd);clearTimeout(tm);if(TTS.ok)try{speechSynthesis.cancel()}catch(e){}}
+function say(text,done){
+ const my=++gen,words=text.split(/\s+/).length;
+ clearTimeout(wd);clearTimeout(tm);
+ const fin=()=>{if(my!==gen)return;clearTimeout(wd);done()};
+ if(!TTS.ok){tm=setTimeout(fin,Math.max(2600,words*330/S.rate));return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="de-DE";if(TTS.voice)u.voice=TTS.voice;u.rate=S.rate;
+  u.onend=fin;u.onerror=e=>{if(my===gen&&e.error!=="canceled"&&e.error!=="interrupted")setTimeout(fin,800)};
+  keep=u;speechSynthesis.speak(u);
+  wd=setTimeout(()=>{if(my===gen){try{speechSynthesis.cancel()}catch(e){}fin()}},(words*650+4000)/S.rate);
+ }catch(e){tm=setTimeout(fin,Math.max(2600,words*330/S.rate))}
+}
+function sentences(t){const out=[];let cur="";for(const w of t.split(/\s+/)){cur+=(cur?" ":"")+w;if(/[a-zäöüß)]\.$|[!?]$/i.test(w)&&!/^(II|Nr|ca)\.$/.test(w)){out.push(cur);cur=""}}if(cur)out.push(cur);return out}
+
+/* ---------- Ansichten ---------- */
+let V={name:"home"},Q=null;
+function go(v){hush();V=v;render();window.scrollTo(0,0)}
+function render(){renderBar();({home,learn,intro,quiz,result,film})[V.name]()}
+function renderBar(bump){
+ const r=rank(S.xp);
+ $("#bar").innerHTML=`<div class="wrap"><a class="logo" href="#" data-a="home" aria-label="Zur Übersicht"><span style="font-size:24px;line-height:1">🦔</span>Tierwelt Klasse 5</a><span class="pill rk">${esc(r.name)}</span><span class="pill xp${bump?" bump":""}">${icon("star",16)}${S.xp} XP</span><button class="iconbtn" data-a="mute" aria-label="${S.mute?"Ton einschalten":"Ton ausschalten"}">${icon(S.mute?"off":"on",22)}</button></div>`;
+}
+const starRow=(n,s=18)=>`<span class="stars" aria-label="${n} von 3 Sternen">${[1,2,3].map(i=>`<span class="${i<=n?"on":""}">${icon("star",s)}</span>`).join("")}</span>`;
+
+function home(){
+ const r=rank(S.xp),total=MISSIONS.reduce((a,m)=>a+stars(m.id),0),bc=Object.keys(S.b).length;
+ const nextI=MISSIONS.findIndex(m=>ratio(m.id)===null);
+ app.innerHTML=`
+ <section class="hero"><h1>Tierwelt: Biologie Klasse 5</h1>
+ <p>Pro Kapitel lernst du den Stoff: lesen, anhören oder als Clip anschauen. Danach stellst du dich den Fragen. Alle Kapitel sind frei wählbar. Richtige Antworten bringen XP, Serien bringen Bonus, am Ende winken Sterne und Abzeichen.</p></section>
+ <div class="fcard"><span class="em">🎬</span><div><b>Dokufilm: Tiere um uns</b><span>Kurzer Film im Reel-Format mit Sprecher. Alle Fakten aus deinem Heft und dem Buch.</span></div><button class="btn" data-a="film">Film ansehen</button></div>
+ <div class="rank"><div class="row"><span>Rang: ${esc(r.name)}</span><span>${S.xp} XP</span></div><div class="meter" role="progressbar" aria-valuenow="${Math.round(r.pct*100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(r.pct*100)}%"></i></div>
+ <small>${r.next?`Noch ${r.hi-S.xp} XP bis ${esc(r.next)}`:"Höchster Rang erreicht"}</small></div>
+ <div class="tiles"><div class="tile"><b>${total}/${MISSIONS.length*3}</b><span>Sterne</span></div><div class="tile"><b>${MISSIONS.filter(m=>stars(m.id)>0).length}/${MISSIONS.length}</b><span>Kapitel</span></div><div class="tile"><b>${bc}/${BADGES.length}</b><span>Abzeichen</span></div></div>
+ <h2 class="sec">Themenfortschritt</h2>
+ <div class="pg"><div class="pgrow">${MISSIONS.map((m,i)=>`<button class="pgc t-${tone4(m.id)}" data-a="open" data-id="${m.id}" title="${esc(m.title)}: ${TONE_TXT[tone4(m.id)]}" aria-label="${esc(m.title)}: ${TONE_TXT[tone4(m.id)]}">${m.boss?icon("trophy",16):i+1}</button>`).join("")}</div>
+ <div class="legend"><span><i class="t-g"></i>alles richtig</span><span><i class="t-y"></i>ab 80 %</span><span><i class="t-r"></i>unter 80 %</span><span><i class="t-n"></i>offen</span></div></div>
+ <h2 class="sec">Kapitel</h2><div class="map">${MISSIONS.map((m,i)=>{
+  const open=true,n=stars(m.id),tried=(S.m[m.id]||{}).tries>0,tn=tone4(m.id),pr=ratio(m.id);
+  const cls=("t-"+tn)+(i===nextI?" next":"");
+  const lab=tried?"Nochmal":"Start";
+  return `<article class="mission ${cls}"><div class="node">${tn==="g"?icon("check",22):m.boss?icon("trophy",22):i+1}</div>
+  <div><span class="era">${esc(m.era)}</span><h3>${esc(m.title)}</h3><p>${esc(m.teaser)}</p>${starRow(n)}<div class="pbar t-${tn}" role="img" aria-label="${TONE_TXT[tn]}"><i style="width:${pr===null?0:Math.round(pr*100)}%"></i></div><small class="ptxt">${pr===null?"Noch nicht gespielt":Math.round(pr*100)+" % richtig, "+TONE_TXT[tn]}</small></div>
+  <button class="btn ${i===nextI?"primary":""}" data-a="open" data-id="${m.id}" ${open?"":'aria-disabled="true"'}>${lab}</button></article>`}).join("")}</div>
+ <h2 class="sec">Abzeichen</h2><div class="badges">${BADGES.map(b=>`<div class="badge ${S.b[b.id]?"on":""}"><span class="bi">${icon(b.ic,20)}</span><span><b>${esc(b.name)}</b>${esc(b.desc)}</span></div>`).join("")}</div>
+ <div class="foot"><span>Der Fortschritt wird nur in diesem Browser gespeichert.</span><button class="btn" data-a="reset">Fortschritt löschen</button></div>`;
+}
+
+function intro(){
+ const m=MI(V.id);
+ app.innerHTML=`<div class="topnav"><button class="iconbtn" data-a="home" aria-label="Zur Übersicht">${icon("back")}</button><div><span class="era">${esc(m.era)}</span><h2>${esc(m.title)}</h2></div></div>
+ <div class="qcard"><p>${esc(m.intro)}</p><p class="note" style="margin-top:8px">Fragen ohne Fehler: 3 Sterne. Falsche Antworten bekommen am Ende eine zweite Chance.</p><div class="act"><button class="btn primary big" data-a="startquiz" data-id="${m.id}">Tierprüfung starten</button></div></div>`;
+}
+
+let AUD={k:0,on:false,units:[]},CL={i:0,on:false};
+function learn(){
+ const m=MI(V.id);V.tab=V.tab||"read";
+ app.innerHTML=`<div class="topnav"><button class="iconbtn" data-a="home" aria-label="Zur Übersicht">${icon("back")}</button><div><span class="era">${esc(m.era)}</span><h2>${esc(m.title)}</h2></div></div>
+ <div class="tabs" role="tablist">${[["read","book","Lesen"],["listen","headphones","Hören"],["clip","play","Clip"]].map(t=>`<button class="tab" role="tab" data-a="tab" data-t="${t[0]}" aria-selected="${V.tab===t[0]}">${icon(t[1],20)}${t[2]}</button>`).join("")}</div>
+ <div id="panel"></div>
+ <div class="cta"><p>${m.qs.length} Fragen warten auf dich. Los geht es, wenn du bereit bist.</p><button class="btn primary big" data-a="startquiz" data-id="${m.id}">Zum Quiz</button></div>`;
+ panel();
+}
+const cards=(m,live)=>m.cards.map((c,i)=>`<article class="lcard" ${live?`id="lc${i}"`:""}><span class="no">${i+1}</span><h3>${esc(c.t)}</h3><p>${esc(c.x)}</p></article>`).join("");
+function panel(){
+ const m=MI(V.id),p=$("#panel");
+ if(V.tab==="read"){p.innerHTML=cards(m,false);return}
+ if(V.tab==="listen"){
+  AUD={k:0,on:false,units:m.cards.flatMap((c,ci)=>sentences(c.t+". "+c.x).map(s=>({s,ci})))};
+  p.innerHTML=`<div class="ctl"><button class="btn primary" data-a="aplay" id="aplay">${icon("play",18)}Vorlesen</button><button class="btn" data-a="astop">${icon("stop",18)}Stopp</button>
+  <span class="seg3" role="group" aria-label="Tempo">${[[.85,"Langsam"],[1,"Normal"],[1.2,"Schnell"]].map(r=>`<button data-a="rate" data-r="${r[0]}" aria-pressed="${S.rate===r[0]}">${r[1]}</button>`).join("")}</span></div>
+  ${!TTS.ok?`<p class="note" style="margin-bottom:12px">Dieser Browser kann nicht vorlesen. Chrome, Edge oder Safari funktionieren.</p>`:!TTS.de?`<p class="note" style="margin-bottom:12px">Es wurde keine deutsche Stimme gefunden. Unter Windows und macOS lässt sie sich in den Spracheinstellungen nachinstallieren.</p>`:""}${cards(m,true)}`;
+  return}
+ CL={i:0,on:false};
+ p.innerHTML=`<div id="stage" class="stage"></div><p class="cap" id="cap" aria-live="polite"></p><div class="prog" id="prog"></div>
+ <div class="ctl"><button class="iconbtn" data-a="cprev" aria-label="Zurück">${icon("back",22)}</button><button class="btn primary" data-a="cplay" id="cplay">${icon("play",18)}Clip abspielen</button><button class="iconbtn" data-a="cnext" aria-label="Weiter" style="transform:scaleX(-1)">${icon("back",22)}</button></div>
+ <p class="note">Der Clip erzählt das Kapitel mit Bildern und Stimme. Ohne Ton kannst du die Untertitel lesen.</p>
+ <details><summary>Eigenes Video zum Kapitel ansehen</summary><p class="note" style="margin-top:8px">Link zu einem Film einfügen, etwa aus einer Mediathek oder von einer Schulplattform. Er öffnet sich in einem neuen Tab.</p><input id="vurl" type="url" placeholder="https://" aria-label="Videolink"><div class="act"><a class="btn" id="vgo" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Video öffnen</a></div></details>`;
+ drawSlide();
+}
+function drawSlide(){
+ const m=MI(V.id),s=m.clip[CL.i];
+ $("#stage").innerHTML=`<div class="big">${esc(s.big)}</div><div class="sub">${esc(s.sub)}</div><div class="chips">${s.chips.map((c,k)=>`<span class="chip g${c.g===undefined?"":c.g}" style="animation-delay:${.3+k*.22}s">${esc(c.t)}</span>`).join("")}</div>`;
+ $("#cap").textContent=s.text;
+ $("#prog").innerHTML=m.clip.map((_,k)=>`<i class="${k<=CL.i?"on":""}"></i>`).join("");
+}
+function clipRun(){
+ if(!CL.on)return;const m=MI(V.id);
+ say(m.clip[CL.i].text,()=>{if(!CL.on)return;if(CL.i<m.clip.length-1){CL.i++;drawSlide();clipRun()}else{CL.on=false;setPlay("cplay","play","Nochmal ansehen");badge("film")}});
+}
+function setPlay(id,ic,txt){const b=$("#"+id);if(b)b.innerHTML=icon(ic,18)+txt}
+function audioRun(){
+ if(!AUD.on)return;const u=AUD.units[AUD.k];
+ if(!u){AUD.on=false;AUD.k=0;setPlay("aplay","play","Vorlesen");document.querySelectorAll(".lcard.now").forEach(e=>e.classList.remove("now"));badge("listen");return}
+ document.querySelectorAll(".lcard.now").forEach(e=>e.classList.remove("now"));
+ const el=$("#lc"+u.ci);if(el){el.classList.add("now");el.scrollIntoView({block:"nearest",behavior:"smooth"})}
+ say(u.s,()=>{AUD.k++;audioRun()});
+}
+
+/* ---------- Dokufilm ---------- */
+const FILM=[
+{k:"Dokufilm",h:"Tiere um uns",e:"🦔",a:"in",sky:["#0b3b4a","#2a8aa0"],gr:"#1c4a3a",hill:"#2f6b4f",fx:"✨",t:"Tiere um uns. Ein kleiner Dokufilm aus dem Biologieheft und dem Biobuch der fünften Klasse."},
+{k:"Kapitel 1",h:"Lebewesen",e:"🐹",a:"walk",sky:["#16507a","#8fd0e8"],gr:"#3d7a3b",hill:"#5aa04e",fx:"🍃",t:"Was ist ein Lebewesen? Es wächst, bewegt sich, pflanzt sich fort, reagiert auf Reize und hat einen Stoffwechsel. Der Tod beendet das Leben."},
+{k:"Kapitel 2",h:"Der Wolf",e:"🐺",a:"walk",sky:["#0b1330","#3b4a85"],gr:"#1d2a3d",hill:"#2c3d57",fx:"❄️",t:"Wölfe leben im Rudel, mit fünf bis zwölf Tieren. Sie jagen immer als Gruppe. Man nennt sie Hetzjäger."},
+{k:"Kapitel 2",h:"Der Hund",e:"🐕",a:"walk",sky:["#2a6fb0","#bfe4f7"],gr:"#3f8a3c",hill:"#63b058",fx:"🍃",t:"Vor mehr als zehntausend Jahren begann der Mensch, Wölfe zu zähmen. Heute gibt es etwa vierhundert Hunderassen. Der Hund ist das älteste Haustier."},
+{k:"Kapitel 3",h:"Die Katze",e:"🐈",a:"walk",sky:["#3b1d5e","#e0795a"],gr:"#2a2038",hill:"#4a3358",fx:"✨",t:"Katzen sind Schleichjäger auf Samtpfoten. Sie jagen allein, am liebsten in der Dämmerung. Ihre Augen sind dafür besonders lichtempfindlich."},
+{k:"Kapitel 4",h:"Das Rind",e:"🐄",a:"in",sky:["#3f86c4","#d8efff"],gr:"#4c9a3f",hill:"#76c063",fx:"🌼",t:"Rinder sind Wiederkäuer. Ihr Magen hat vier Abschnitte. Eine Kuh frisst etwa siebzig Kilo Futter am Tag."},
+{k:"Kapitel 5",h:"Das Pferd",e:"🐎",a:"walk",sky:["#e08a3a","#ffe3a8"],gr:"#6b8f3a",hill:"#98b957",fx:"🌾",t:"Pferde haben einen kleinen Magen und fressen deshalb den ganzen Tag. Sie laufen in drei Gangarten: Schritt, Trab und Galopp. Gute Rennpferde schaffen neunzig Kilometer pro Stunde."},
+{k:"Kapitel 6",h:"Das Eichhörnchen",e:"🐿️",a:"in",sky:["#134d2c","#69b27a"],gr:"#2b5a2a",hill:"#3f7c3c",fx:"🍂",t:"Eichhörnchen sind Kletterkünstler und haben Nagezähne. Vergessene Vorräte können zu neuen Bäumen und Büschen heranwachsen."},
+{k:"Kapitel 7",h:"Hase und Kaninchen",e:"🐇",a:"walk",sky:["#58a0d8","#f2f7c8"],gr:"#6aa84a",hill:"#8cc965",fx:"🌼",t:"Der Feldhase rennt bis zu fünfundsechzig Kilometer pro Stunde und sieht fast rundherum. Wildkaninchen leben in Kolonien und graben ihre Baue."},
+{k:"Abspann",h:"Alle leben",e:"🌍",a:"in",sky:["#0b3b4a","#2a8aa0"],gr:"#1c4a3a",hill:"#2f6b4f",fx:"✨",t:"Alle Tiere sind Lebewesen. Sie wachsen, bewegen sich, bekommen Nachwuchs und reagieren auf ihre Umwelt. Danke fürs Zuschauen."}];
+let FL={i:0,on:false,started:false,done:false};
+function fxHTML(c){return Array.from({length:9},(_,k)=>`<i style="left:${5+k*11}%;animation-delay:${-k*.8}s;animation-duration:${6+k%4}s">${c}</i>`).join("")}
+function film(){
+ FL={i:0,on:false,started:false,done:false};
+ app.innerHTML=`<div class="topnav"><button class="iconbtn" data-a="home" aria-label="Zur Übersicht">${icon("back")}</button><div><span class="era">Dokufilm</span><h2>Tiere um uns</h2></div></div>
+ <div class="reel" id="reel"></div>
+ <div class="ctl" style="justify-content:center"><button class="iconbtn" data-a="fprev" aria-label="Zurück">${icon("back",22)}</button><button class="btn primary" data-a="fplay" id="fplay">${icon("play",18)}Film starten</button><button class="iconbtn" data-a="fnext" aria-label="Weiter" style="transform:scaleX(-1)">${icon("back",22)}</button></div>
+ <p class="note" style="text-align:center">Ton an für die Sprecherstimme. Ohne Ton kannst du die Untertitel lesen. Alle Fakten stammen aus deinem Heft und dem Buch.</p>`;
+ fdraw();
+}
+function fdraw(){
+ const r=$("#reel");if(!r)return;
+ if(!FL.started){r.innerHTML=`<div class="cover"><span class="em">🎬</span><h3>Tiere um uns</h3><p>Ein Dokufilm aus deinem Biologieheft</p></div>`;return}
+ const s=FILM[FL.i];
+ r.innerHTML=`<div class="sky" style="background:linear-gradient(${s.sky[0]},${s.sky[1]})"></div><div class="hill" style="background:${s.hill}"></div><div class="gr" style="background:${s.gr}"></div>
+ <div class="fx" aria-hidden="true">${fxHTML(s.fx)}</div><div class="actor ${s.a}" aria-hidden="true">${s.e}</div><div class="vig"></div>
+ <div class="bars t"></div><div class="bars b"></div><div class="rp"><i style="width:${Math.round((FL.i+1)/FILM.length*100)}%"></i></div>
+ <div class="title"><small>${esc(s.k)}</small><h3>${esc(s.h)}</h3></div><div class="lower" role="status">${esc(s.t)}</div>`;
+}
+function fRun(){
+ if(!FL.on)return;
+ say(FILM[FL.i].t,()=>{if(!FL.on)return;
+  if(FL.i<FILM.length-1){FL.i++;fdraw();fRun()}
+  else{FL.on=false;FL.done=true;setPlay("fplay","play","Nochmal ansehen");badge("doku")}});
+}
+const FILMACT={
+ film:()=>go({name:"film"}),
+ fplay:()=>{
+  if(FL.on){FL.on=false;hush();setPlay("fplay","play","Weiter");return}
+  if(FL.done){FL.i=0;FL.done=false}
+  FL.started=true;FL.on=true;fdraw();setPlay("fplay","pause","Pause");fRun()},
+ fprev:()=>{if(!FL.started)return;hush();FL.on=false;setPlay("fplay","play","Weiter");FL.i=Math.max(0,FL.i-1);fdraw()},
+ fnext:()=>{if(!FL.started)return;hush();FL.on=false;setPlay("fplay","play","Weiter");FL.i=Math.min(FILM.length-1,FL.i+1);fdraw()}
+};
+
+/* ---------- Quiz ---------- */
+const KIND={mc:"Wähle die richtige Antwort",tf:"Stimmt das?",order:"Tippe in der richtigen Reihenfolge",classify:"Ordne jede Zeile zu"};
+const GOOD=["Treffer!","Stark!","Genau!","Sauber gelöst!","Volltreffer!"],BAD=["Knapp daneben.","Nicht ganz.","Das merken wir uns.","Fast."];
+function prep(q,retry){
+ const o={q,retry:!!retry,done:false,ok:false,gain:0};
+ if(q.type==="mc")o.opts=shuffle(q.opts.map((t,i)=>({t,ok:i===q.a})));
+ if(q.type==="order"){let it=q.items.map((t,i)=>({t,i}));do{it=shuffle(it)}while(it.every((x,k)=>x.i===k));o.items=it;o.sel=[]}
+ if(q.type==="classify"){o.items=shuffle(q.items.map(([t,c])=>({t,c})));o.pick=o.items.map(()=>null)}
+ return o;
+}
+function startQuiz(id){
+ const m=MI(id);
+ const qs=m.boss?shuffle(core.flatMap(c=>c.qs.map(q=>Object.assign({},q,{q:q.q.replace(/^BOSS: /,"")})))).slice(0,8):m.qs.map(q=>Object.assign({},q,{q:q.q.replace(/^BOSS: /,"Boss-Frage: ")}));
+ NEWB=[];
+ Q={id,list:qs.map(q=>prep(q)),i:0,n:qs.length,first:0,combo:0,maxCombo:0,xp:0,wrong:[],retryAdded:false,mult:stars(id)>=1?.5:1};
+ go({name:"quiz"});
+}
+function ansHTML(c){
+ const q=c.q,d=c.done;
+ if(q.type==="mc")return `<div class="opts">${c.opts.map((o,i)=>`<button class="opt ${d?(o.ok?"right":i===c.chosen?"wrong":""):""} ${d?"lock":""}" data-a="pick" data-i="${i}"><span class="key">${"ABCD"[i]}</span><span>${esc(o.t)}</span></button>`).join("")}</div>`;
+ if(q.type==="tf")return `<div class="tf">${[[true,"Stimmt"],[false,"Stimmt nicht"]].map(b=>`<button class="opt ${d?(q.a===b[0]?"right":c.chosen===b[0]?"wrong":""):""} ${d?"lock":""}" data-a="tf" data-v="${b[0]}"><span>${b[1]}</span></button>`).join("")}</div>`;
+ if(q.type==="order")return `<div class="opts">${c.items.map((it,k)=>{const pos=c.sel.indexOf(k);const st=d?(pos===it.i?"right":"wrong"):pos>=0?"sel":"";return `<button class="opt ${st} ${d?"lock":""}" data-a="ord" data-k="${k}"><span class="num">${pos>=0?pos+1:""}</span><span>${esc(it.t)}</span></button>`}).join("")}</div>
+ ${d?"":`<div class="act"><button class="btn primary" data-a="chk" ${c.sel.length===c.items.length?"":'aria-disabled="true"'}>Prüfen</button></div>`}`;
+ return `<div class="rows">${c.items.map((it,k)=>{const st=d?(c.pick[k]===it.c?"right":"wrong"):"";return `<div class="crow ${st}"><span>${esc(it.t)}</span><div class="cb">${q.cats.map((ct,j)=>`<button data-a="cls" data-k="${k}" data-j="${j}" aria-pressed="${c.pick[k]===j}" ${d?'style="pointer-events:none"':""}>${esc(ct)}</button>`).join("")}</div>${d&&st==="wrong"?`<p class="note" style="margin-top:6px">Richtig: ${esc(q.cats[it.c])}</p>`:""}</div>`}).join("")}</div>
+ ${d?"":`<div class="act"><button class="btn primary" data-a="chk" ${c.pick.every(p=>p!==null)?"":'aria-disabled="true"'}>Prüfen</button></div>`}`;
+}
+function fbHTML(c){
+ if(!c.done)return "";
+ const last=Q.i>=Q.list.length-1&&(Q.retryAdded||!Q.wrong.length);
+ const ord=c.q.type==="order"&&!c.ok?`<ol>${c.q.items.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:"";
+ return `<div class="fb ${c.ok?"good":"bad"}"><span class="g">${c.gain?"+"+c.gain+" XP":""}</span><strong>${pick(c.ok?GOOD:BAD)}</strong>${ord}<p>${esc(c.q.why)}</p><button class="btn primary" data-a="next">${last?"Ergebnis ansehen":"Weiter"}</button></div>`;
+}
+function quiz(){
+ const c=Q.list[Q.i],q=c.q;
+ app.innerHTML=`<div class="qtop"><button class="iconbtn" data-a="quit" aria-label="Quiz beenden">${icon("x")}</button><div class="segs" aria-label="Frage ${Q.i+1} von ${Q.list.length}">${Q.list.map((x,k)=>`<i class="seg ${k<Q.i||(k===Q.i&&x.done)?(x.ok?"ok":"no"):k===Q.i?"now":""}"></i>`).join("")}</div>${Q.combo>=2?`<span class="combo">${icon("flame",18)}Serie ×${Q.combo}</span>`:""}</div>
+ <section class="qcard">${c.retry?`<p class="retry">Zweite Chance: ${Math.round(40*Q.mult)} XP für eine richtige Antwort.</p>`:""}<p class="kind">${KIND[q.type]}</p><h2>${esc(q.q)}</h2><div id="ans">${ansHTML(c)}</div><div id="fb" aria-live="polite">${fbHTML(c)}</div></section>`;
+}
+function refresh(scroll){
+ const c=Q.list[Q.i];$("#ans").innerHTML=ansHTML(c);$("#fb").innerHTML=fbHTML(c);
+ if(scroll){const f=$("#fb");f.scrollIntoView({block:"nearest",behavior:"smooth"})}
+}
+function judge(ok){
+ const c=Q.list[Q.i];if(c.done)return;c.done=true;c.ok=ok;let gain=0;
+ if(c.retry){if(ok)gain=Math.round(40*Q.mult)}
+ else if(ok){Q.combo++;Q.maxCombo=Math.max(Q.maxCombo,Q.combo);gain=Math.round((100+Math.min(Q.combo-1,5)*10)*Q.mult);Q.first++;if(c.q.type==="order")badge("order");if(Q.combo>=5)badge("combo5")}
+ else{Q.combo=0;Q.wrong.push(c.q)}
+ c.gain=gain;Q.xp+=gain;S.xp+=gain;save();ok?sfx.ok():sfx.bad();
+ renderBar(gain>0);
+ quiz();$("#fb").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function next(){
+ Q.i++;
+ if(Q.i>=Q.list.length){
+  if(!Q.retryAdded&&Q.wrong.length){Q.retryAdded=true;Q.list.push(...Q.wrong.map(q=>prep(q,true)));quiz();window.scrollTo(0,0);return}
+  finish();return;
+ }
+ quiz();window.scrollTo(0,0);
+}
+function finish(){
+ const pct=Q.first/Q.n,st=Q.first===Q.n?3:pct>=.8?2:pct>=.6?1:0,prev=S.m[Q.id]||{};
+ S.m[Q.id]={stars:Math.max(prev.stars||0,st),tries:(prev.tries||0)+1,best:Math.max(prev.best||0,Q.first),pct:Math.max(ratio(Q.id)||0,pct)};
+ if(st>=1)badge("first");if(st===3)badge("stars3");
+ if(core.every(m=>stars(m.id)>=1))badge("all");
+ if(MI(Q.id).boss&&st>=1)badge("boss");
+ save();if(st>=1){sfx.win();setTimeout(confetti,150)}else sfx.bad();
+ go({name:"result",st});
+}
+function result(){
+ const m=MI(Q.id),st=V.st,i=MISSIONS.indexOf(m),ni=i+1<MISSIONS.length&&unlocked(i+1)?MISSIONS[i+1]:null;
+ const msg=["Noch nicht ganz. Lies die Karten noch einmal und versuche es erneut.","Geschafft. Mit etwas Übung gibt es mehr Sterne.","Stark gemacht. Fast fehlerfrei.","Fehlerfrei! Du bist ein echter Tierkenner."][st];
+ app.innerHTML=`<section class="res"><span class="era">${esc(m.title)}</span><div class="bigstars" style="margin-top:12px">${[1,2,3].map(k=>`<span class="${k<=st?"on":""}" style="animation-delay:${k*.25}s">${icon("star",68)}</span>`).join("")}</div>
+ <h1>${st>0?"Kapitel geschafft":"Fast geschafft"}</h1><p class="note">${msg}</p>
+ <div class="sum"><span class="pill xp">${icon("star",16)}+${Q.xp} XP${Q.mult<1?" (Wiederholung: halbe XP)":""}</span><span class="pill">${Q.first} von ${Q.n} auf Anhieb richtig</span><span class="pill">${icon("flame",16)}Beste Serie ×${Q.maxCombo}</span></div>
+ ${NEWB.length?`<h2 class="sec">Neue Abzeichen</h2><div class="badges">${NEWB.map(id=>{const b=BADGES.find(x=>x.id===id);return `<div class="badge on"><span class="bi">${icon(b.ic,20)}</span><span><b>${esc(b.name)}</b>${esc(b.desc)}</span></div>`}).join("")}</div>`:""}
+ <div class="acts">${ni?`<button class="btn primary big" data-a="open" data-id="${ni.id}">Nächstes Kapitel</button>`:""}<button class="btn ${ni?"":"primary"}" data-a="startquiz" data-id="${m.id}">Nochmal spielen</button>${m.boss?"":`<button class="btn" data-a="open" data-id="${m.id}">Karten nochmal lesen</button>`}<button class="btn" data-a="home">Zur Karte</button></div></section>`;
+}
+
+/* ---------- Aktionen ---------- */
+let resetArm=0;
+const A={
+ home:()=>go({name:"home"}),
+ open:b=>{const m=MI(b.id);go(m.boss?{name:"intro",id:m.id}:{name:"learn",id:m.id,tab:"read"})},
+ mute:()=>{S.mute=!S.mute;save();renderBar();if(S.mute)hush()},
+ tab:b=>{hush();AUD.on=false;CL.on=false;V.tab=b.t;learn()},
+ startquiz:b=>startQuiz(b.id),
+ quit:()=>go({name:"home"}),
+ rate:b=>{S.rate=+b.r;save();document.querySelectorAll("[data-a=rate]").forEach(e=>e.setAttribute("aria-pressed",e.dataset.r===b.r))},
+ aplay:()=>{if(AUD.on){AUD.on=false;hush();setPlay("aplay","play","Weiter");return}AUD.on=true;setPlay("aplay","pause","Pause");audioRun()},
+ astop:()=>{AUD.on=false;AUD.k=0;hush();setPlay("aplay","play","Vorlesen");document.querySelectorAll(".lcard.now").forEach(e=>e.classList.remove("now"))},
+ cplay:()=>{const m=MI(V.id);if(CL.on){CL.on=false;hush();setPlay("cplay","play","Weiter");return}if(CL.i>=m.clip.length-1&&!$("#cplay").textContent.includes("Weiter")){CL.i=0;drawSlide()}CL.on=true;setPlay("cplay","pause","Pause");clipRun()},
+ cprev:()=>{hush();CL.on=false;setPlay("cplay","play","Clip abspielen");CL.i=Math.max(0,CL.i-1);drawSlide()},
+ cnext:()=>{hush();CL.on=false;setPlay("cplay","play","Clip abspielen");CL.i=Math.min(MI(V.id).clip.length-1,CL.i+1);drawSlide()},
+ pick:b=>{const c=Q.list[Q.i];if(c.done)return;c.chosen=+b.i;judge(c.opts[+b.i].ok)},
+ tf:b=>{const c=Q.list[Q.i];if(c.done)return;c.chosen=b.v==="true";judge(c.chosen===c.q.a)},
+ ord:b=>{const c=Q.list[Q.i];if(c.done)return;const k=+b.k,p=c.sel.indexOf(k);p>=0?c.sel.splice(p,1):c.sel.push(k);sfx.tap();refresh()},
+ cls:b=>{const c=Q.list[Q.i];if(c.done)return;c.pick[+b.k]=+b.j;sfx.tap();refresh()},
+ chk:()=>{const c=Q.list[Q.i];if(c.done)return;
+  if(c.q.type==="order"){if(c.sel.length<c.items.length)return;judge(c.sel.every((k,pos)=>c.items[k].i===pos))}
+  else{if(c.pick.some(p=>p===null))return;judge(c.pick.every((p,k)=>p===c.items[k].c))}},
+ next:()=>next(),
+ reset:b=>{const el=document.querySelector("[data-a=reset]");if(!resetArm){resetArm=1;el.textContent="Wirklich löschen?";setTimeout(()=>{resetArm=0;if(el.isConnected)el.textContent="Fortschritt löschen"},4000);return}resetArm=0;S=DEF();save();go({name:"home"})}
+};
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;
+ if(b.tagName==="A"&&b.id==="vgo"){if(b.getAttribute("aria-disabled")==="true")e.preventDefault();return}
+ e.preventDefault();const f=A[b.dataset.a];if(f)f(b.dataset,b);
+});
+document.addEventListener("input",e=>{
+ if(e.target.id!=="vurl")return;const v=e.target.value.trim(),ok=/^https?:\/\/\S+$/i.test(v),a=$("#vgo");
+ a.setAttribute("aria-disabled",ok?"false":"true");a.href=ok?v:"#";
+});
+Object.assign(A,FILMACT);
+render();
+</script>
+</body>
+</html>
