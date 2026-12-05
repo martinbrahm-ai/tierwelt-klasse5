@@ -1,11 +1,11 @@
 # Tierwelt Klasse 5
 
-Lerntool für Biologie, Klasse 5 Realschule, Thema Tiere. Der Inhalt stammt aus dem Schulheft, dem Biobuch und dem Lernzettel zur Klassenarbeit (10.12.2026).
+Lerntool für Biologie, Klasse 5 Realschule, Thema Tiere. Der Inhalt stammt aus dem Schulheft, dem Biobuch , den gescannten Buchseiten und dem Lernzettel zur Klassenarbeit (10.12.2026).
 
-- 9 Kapitel mit Lesen, Hören und Clip, dazu Fragen mit Punkten und Sternen
+- 15 Kapitel mit Lesen, Hören und Clip, dazu Fragen mit Punkten und Sternen
 - Tierprüfung mit Zufallsfragen
 - Dokufilm "Tiere um uns" im Reel-Format
-- Klassenarbeit-Training: 57 Multiple-Choice-Fragen und 35 Freitext-Fragen in zufälliger Reihenfolge, schwache Themen kommen öfter dran
+- Klassenarbeit-Training: über 150 Multiple-Choice-Fragen und 52 Freitext-Fragen in zufälliger Reihenfolge, schwache Themen kommen öfter dran
 - Freitext per Tastatur oder Spracheingabe (Chrome, Edge, Safari; nicht Firefox)
 - KI-Auswertung der Freitext-Antworten mit eigenem Anthropic-API-Key, ohne Key Stichwortcheck offline
 - Läuft im Browser auf Windows, Apple und Android, eine einzige Datei (`index.html`)
