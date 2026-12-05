@@ -243,6 +243,7 @@ details input{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:
 @media (prefers-reduced-motion:reduce){.reel .actor,.reel .actor.in,.reel .actor.walk,.blink,.wag,.wag2,.leg,.reel .cloud,.reel .sun,.reel .star{animation:none!important}.reel .actor{transform:translateX(-50%)}}
 
 /* Training */
+.zb{background:var(--xp);color:#102a30;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:800;text-transform:none}
 .qcard .act{flex-wrap:wrap}.qcard .act .btn{white-space:nowrap}
 .tcard{background:linear-gradient(135deg,#0a5568,#0e7490 55%,#16895a);margin-top:10px}
 .sub{font:800 17px var(--font-display);margin:16px 0 8px}
@@ -605,7 +606,7 @@ qs:[
 {type:"tf",q:"Dinosaurier gehörten zu den Reptilien.",a:true,why:"Die Dinosaurier sind Echsen oder Reptilien und lebten an Land."},
 {type:"mc",q:"Was ist die bekannteste Theorie zum Aussterben der Dinosaurier?",opts:["Ein riesiger Meteorit traf die Erde","Es gab zu wenig Wasser","Sie wurden gejagt","Sie erfroren im Eis"],a:0,why:"Der Staub verdunkelte die Sonne, die Pflanzen starben."},
 {type:"mc",q:"Welche Spuren zählen auch zu den Funden der Paläontologen?",opts:["Fußabdrücke, Eier, Nester, Magensteine, versteinerter Kot","Nur ganze Tiere","Nur Federn","Nur Zähne"],a:0,why:"Manchmal findet man nur Spuren der Tiere."}]},
-{id:"boss",boss:true,title:"Tierprüfung",era:"Große Prüfung",teaser:"Acht Fragen aus allen Kapiteln",intro:"Jetzt geht es um alles. Du bekommst acht zufällige Fragen aus allen Kapiteln."}
+{id:"boss",boss:true,title:"Tierprüfung",era:"Große Prüfung",teaser:"Acht Fragen vom Lernzettel",intro:"Jetzt geht es um alles. Du bekommst acht zufällige Fragen aus allen Kapiteln des Lernzettels."}
 ];
 
 /* ---------- Hilfen ---------- */
@@ -643,12 +644,18 @@ const BADGES=[
  {id:"doku",name:"Dokufilmer",desc:"Den Dokufilm ganz gesehen",ic:"play"},
  {id:"film",name:"Filmfan",desc:"Einen Clip zu Ende gesehen",ic:"play"},
  {id:"order",name:"Ordnungsprofi",desc:"Reihenfolge auf Anhieb",ic:"clock"},
- {id:"all",name:"Tierkenner",desc:"Alle Kapitel",ic:"book"},
+ {id:"all",name:"Tierkenner",desc:"Alle Lernzettel-Kapitel",ic:"book"},
  {id:"train",name:"Trainingsprofi",desc:"10 Trainingsfragen beantwortet",ic:"flag"},
  {id:"ki",name:"KI-Volltreffer",desc:"3 Punkte bei einer Freitext-Antwort",ic:"star"},
  {id:"boss",name:"Tierprüfung bestanden",desc:"Große Prüfung bestanden",ic:"trophy"}];
 const RANKS=[[0,"Tierfreund"],[400,"Tierpfleger"],[1000,"Spurenleser"],[1800,"Tierforscher"],[2800,"Biologe"],[3800,"Zoodirektor"]];
 function rank(xp){let i=0;RANKS.forEach((r,k)=>{if(xp>=r[0])i=k});const lo=RANKS[i][0],nx=RANKS[i+1];return{i,name:RANKS[i][1],lo,hi:nx?nx[0]:null,next:nx?nx[1]:null,pct:nx?(xp-lo)/(nx[0]-lo):1}}
+
+/* ---------- Lernzettel-Fokus ---------- */
+const ZN={l1:"1",l2:"2",l10:"2",l4:"3",l3:"4 und 5",l7:"6",l8:"7",l6:"8",l5:"9",l9:"Übung"};
+const ZORD=["l1","l2","l10","l4","l3","l7","l8","l6","l5","l9"];
+MISSIONS.forEach(m=>{m.z=ZORD.includes(m.id);if(m.z)m.zn=ZN[m.id]});
+MISSIONS.sort((a,b)=>{const k=m=>m.boss?999:m.z?ZORD.indexOf(m.id):100+MISSIONS.indexOf(m);return k(a)-k(b)});
 
 /* ---------- Speicher ---------- */
 const KEY="tierwelt5.v1";
@@ -714,7 +721,7 @@ function home(){
  const nextI=MISSIONS.findIndex(m=>ratio(m.id)===null);
  app.innerHTML=`
  <section class="hero"><h1>Tierwelt: Biologie Klasse 5</h1>
- <p>Pro Kapitel lernst du den Stoff: lesen, anhören oder als Clip anschauen. Danach stellst du dich den Fragen. Alle Kapitel sind frei wählbar. Fürs Üben vor der Klassenarbeit gibt es unten das Training. Richtige Antworten bringen XP, Serien bringen Bonus, am Ende winken Sterne und Abzeichen.</p></section>
+ <p>Pro Kapitel lernst du den Stoff: lesen, anhören oder als Clip anschauen. Danach stellst du dich den Fragen. Der Fokus liegt auf dem Lernzettel zur Klassenarbeit am 10.12. Alle Kapitel sind frei wählbar. Zum Üben gibt es das Training. Richtige Antworten bringen XP, Serien bringen Bonus, am Ende winken Sterne und Abzeichen.</p></section>
  <div class="fcard"><span class="em">🎬</span><div><b>Dokufilm: Tiere um uns</b><span>Kurzer Film im Reel-Format mit Sprecher. Alle Fakten aus deinem Heft und dem Buch.</span></div><button class="btn" data-a="film">Film ansehen</button></div>
  <div class="fcard tcard"><span class="em">📝</span><div><b>Klassenarbeit-Training</b><span>${(()=>{const d=daysLeft();return (d>1?"Noch "+d+" Tage bis zur Arbeit am 10.12. ":d===1?"Morgen ist die Arbeit. ":d===0?"Heute ist die Arbeit. Viel Erfolg! ":"")+"Viele Fragen im Wechsel, Multiple Choice und Freitext mit Spracheingabe."})()}</span></div><button class="btn" data-a="drillset">Training starten</button></div>
  <div class="rank"><div class="row"><span>Rang: ${esc(r.name)}</span><span>${S.xp} XP</span></div><div class="meter" role="progressbar" aria-valuenow="${Math.round(r.pct*100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(r.pct*100)}%"></i></div>
@@ -723,13 +730,13 @@ function home(){
  <h2 class="sec">Themenfortschritt</h2>
  <div class="pg"><div class="pgrow">${MISSIONS.map((m,i)=>`<button class="pgc t-${tone4(m.id)}" data-a="open" data-id="${m.id}" title="${esc(m.title)}: ${TONE_TXT[tone4(m.id)]}" aria-label="${esc(m.title)}: ${TONE_TXT[tone4(m.id)]}">${m.boss?icon("trophy",16):i+1}</button>`).join("")}</div>
  <div class="legend"><span><i class="t-g"></i>alles richtig</span><span><i class="t-y"></i>ab 80 %</span><span><i class="t-r"></i>unter 80 %</span><span><i class="t-n"></i>offen</span></div></div>
- <h2 class="sec">Kapitel</h2><div class="map">${MISSIONS.map((m,i)=>{
+ ${(()=>{const card=(m,i)=>{
   const open=true,n=stars(m.id),tried=(S.m[m.id]||{}).tries>0,tn=tone4(m.id),pr=ratio(m.id);
   const cls=("t-"+tn)+(i===nextI?" next":"");
   const lab=tried?"Nochmal":"Start";
   return `<article class="mission ${cls}"><div class="node">${tn==="g"?icon("check",22):m.boss?icon("trophy",22):i+1}</div>
-  <div><span class="era">${esc(m.era)}</span><h3>${esc(m.title)}</h3><p>${esc(m.teaser)}</p>${starRow(n)}<div class="pbar t-${tn}" role="img" aria-label="${TONE_TXT[tn]}"><i style="width:${pr===null?0:Math.round(pr*100)}%"></i></div><small class="ptxt">${pr===null?"Noch nicht gespielt":Math.round(pr*100)+" % richtig, "+TONE_TXT[tn]}</small></div>
-  <button class="btn ${i===nextI?"primary":""}" data-a="open" data-id="${m.id}" ${open?"":'aria-disabled="true"'}>${lab}</button></article>`}).join("")}</div>
+  <div><span class="era">${m.z?`<b class="zb">Lernzettel ${esc(m.zn)}</b> · `:""}${esc(m.era)}</span><h3>${esc(m.title)}</h3><p>${esc(m.teaser)}</p>${starRow(n)}<div class="pbar t-${tn}" role="img" aria-label="${TONE_TXT[tn]}"><i style="width:${pr===null?0:Math.round(pr*100)}%"></i></div><small class="ptxt">${pr===null?"Noch nicht gespielt":Math.round(pr*100)+" % richtig, "+TONE_TXT[tn]}</small></div>
+  <button class="btn ${i===nextI?"primary":""}" data-a="open" data-id="${m.id}" ${open?"":'aria-disabled="true"'}>${lab}</button></article>`};const zs=MISSIONS.map((m,i)=>m.z?card(m,i):"").join(""),xs=MISSIONS.map((m,i)=>!m.z&&!m.boss?card(m,i):"").join(""),bs=MISSIONS.map((m,i)=>m.boss?card(m,i):"").join("");return `<h2 class="sec">Lernzettel zur Klassenarbeit</h2><div class="map">${zs}</div><h2 class="sec">Prüfung über den ganzen Lernzettel</h2><div class="map">${bs}</div><h2 class="sec">Extra: nicht auf dem Lernzettel</h2><p class="note">Diese Kapitel stehen im Buch, sind aber nicht Teil der Klassenarbeit.</p><div class="map">${xs}</div>`})()}
  <h2 class="sec">Abzeichen</h2><div class="badges">${BADGES.map(b=>`<div class="badge ${S.b[b.id]?"on":""}"><span class="bi">${icon(b.ic,20)}</span><span><b>${esc(b.name)}</b>${esc(b.desc)}</span></div>`).join("")}</div>
  <div class="foot"><span>Der Fortschritt wird nur in diesem Browser gespeichert.</span><button class="btn" data-a="reset">Fortschritt löschen</button></div>`;
 }
@@ -920,8 +927,13 @@ const FILMACT={
  fnext:()=>{if(!FL.started)return;hush();FL.on=false;setPlay("fplay","play","Weiter");FL.i=Math.min(FILM.length-1,FL.i+1);fdraw()}
 };
 /* ---------- Klassenarbeit-Training ---------- */
-const TOPICS=[["l1","Lebewesen"],["l2","Ordnung"],["l3","Wolf & Hund"],["l4","Katze"],["l5","Kuh"],["l6","Pferd"],["l7","Eichhörnchen"],["l8","Hase & Kaninchen"],["l9","Zusammenfassung"],["l10","Wirbeltierklassen"],["l11","Vögel"],["l12","Tiere halten"],["l13","Maulwurf"],["l14","Fledermaus"],["l15","Saurier"]];
+const TOPICS=[["l1","1 Lebewesen"],["l2","2 Ordnung"],["l10","2 Wirbeltierklassen"],["l4","3 Katze"],["l3","4+5 Wolf, Hund, Berufe"],["l7","6 Eichhörnchen"],["l8","7 Hase und Kaninchen"],["l6","8 Pferd"],["l5","9 Kuh"],["l9","Zusammenfassung"],["l11","Vögel"],["l12","Tiere halten"],["l13","Maulwurf"],["l14","Fledermaus"],["l15","Saurier"]];
+const ZT=TOPICS.slice(0,10).map(t=>t[0]);
 const DX=[
+{ch:"l1",q:"Ein Roboterhund läuft, bellt und folgt Befehlen. Ist er ein Lebewesen?",o:["Ja, weil er sich bewegt","Nein, er wächst nicht, pflanzt sich nicht fort und hat keinen Stoffwechsel","Ja, weil er reagiert","Nein, weil er laut ist"],a:1,why:"Bewegung und Reaktion allein genügen nicht. Alle fünf Kennzeichen müssen zutreffen. (Beispiel von mir ergänzt.)"},
+{ch:"l1",q:"Eine Tulpe wächst, nimmt Wasser auf, dreht sich zum Licht und bildet Samen. Ist sie ein Lebewesen?",o:["Nein, Pflanzen bewegen sich nicht","Ja, sie zeigt Wachstum, Stoffwechsel, Reizbarkeit und Fortpflanzung","Nein, nur Tiere sind Lebewesen","Ja, aber nur weil sie schön ist"],a:1,why:"Auch Pflanzen sind Lebewesen. (Beispiel von mir ergänzt.)"},
+{ch:"l1",q:"Ein Auto fährt und verbraucht Benzin. Warum ist es kein Lebewesen?",o:["Es wächst nicht und pflanzt sich nicht fort","Es ist zu groß","Es hat Räder","Es ist laut"],a:0,why:"Auto: keine Fortpflanzung, kein Wachstum, kein eigener Stoffwechsel. (Beispiel von mir ergänzt.)"},
+{ch:"l1",q:"Ein Stein liegt im Garten. Welches Kennzeichen von Lebewesen trifft sicher NICHT zu?",o:["Wachstum, Bewegung, Fortpflanzung, Reizbarkeit und Stoffwechsel treffen alle nicht zu","Nur die Bewegung","Nur der Stoffwechsel","Nur das Wachstum"],a:0,why:"Ein Stein ist kein Lebewesen. (Beispiel von mir ergänzt.)"},
 {ch:"l3",q:"Wie viele Tiere leben etwa in einem Wolfsrudel?",o:["2 bis 3","5 bis 12","30 bis 40","über 100"],a:1,why:"Ein Rudel hat 5 bis 12 Tiere mit fester Rangordnung."},
 {ch:"l3",q:"Wer führt ein Wolfsrudel an?",o:["Ein männliches und ein weibliches Leittier","Das jüngste Tier","Nur das größte Weibchen","Jeder abwechselnd"],a:0,why:"Ein männliches und ein weibliches Leittier führen das Rudel an."},
 {ch:"l3",q:"Wie viele Hunderassen gibt es heute etwa?",o:["40","400","4000","40000"],a:1,why:"Heute gibt es etwa 400 Hunderassen."},
@@ -941,6 +953,10 @@ const DX=[
 {ch:"l2",q:"Welche Tiere gehören zu den wirbellosen Tieren?",o:["Würmer, Insekten und Weichtiere","Fische und Vögel","Reptilien und Amphibien","Hunde und Katzen"],a:0,why:"Wirbellose haben keine Wirbelsäule."},
 {ch:"l1",q:"Wie alt kann ein Wal höchstens werden?",o:["20 Jahre","70 Jahre","200 Jahre","2000 Jahre"],a:2,why:"Laut Buch wird der Wal bis zu 200 Jahre alt."}];
 const FREE=[
+{id:"f53",ch:"l1",q:"Ein Roboterhund läuft, bellt und folgt Befehlen. Ist er ein Lebewesen? Entscheide und begründe mit den Kennzeichen.",ref:"Nein. Er bewegt sich und reagiert zwar, aber er wächst nicht, pflanzt sich nicht fort und hat keinen Stoffwechsel (frisst und scheidet nicht aus). Ein Lebewesen hat alle fünf Kennzeichen. (Beispiel von mir ergänzt.)",kw:[["Entscheidung: nein","nein|kein lebewesen|nicht lebendig"],["Wächst nicht","waechs|wachs|groesser|größer"],["Keine Fortpflanzung","fortpflanz|nachwuchs|junge"],["Kein Stoffwechsel","stoffwechsel|frisst|fress|ausscheid"]],need:3},
+{id:"f54",ch:"l1",q:"Ist eine Tulpe ein Lebewesen? Entscheide und begründe mit mindestens drei Kennzeichen.",ref:"Ja. Die Tulpe wächst, sie reagiert auf Licht (Reizbarkeit), sie nimmt Wasser und Nährstoffe auf (Stoffwechsel) und bildet Samen oder Zwiebeln (Fortpflanzung). Auch Pflanzen sind Lebewesen. (Beispiel von mir ergänzt.)",kw:[["Entscheidung: ja","ja|lebewesen"],["Wachstum","wachs"],["Reizbarkeit","reiz|licht|reagier"],["Stoffwechsel","stoffwechsel|wasser|nährstoff|naehrstoff"],["Fortpflanzung","fortpflanz|samen|zwiebel|nachwuchs"]],need:4},
+{id:"f55",ch:"l1",q:"Ein Auto fährt, braucht Benzin und hat einen Motor. Ist es ein Lebewesen? Begründe.",ref:"Nein. Das Auto bewegt sich, aber es wächst nicht, pflanzt sich nicht fort und reagiert nicht von selbst auf Reize. Es hat keinen eigenen Stoffwechsel. (Beispiel von mir ergänzt.)",kw:[["Entscheidung: nein","nein|kein lebewesen"],["Wächst nicht","waechs|wachs|groesser|größer"],["Keine Fortpflanzung","fortpflanz|nachwuchs|junge"],["Kein Stoffwechsel / keine Reizbarkeit","stoffwechsel|reiz|reagier"]],need:3},
+{id:"f56",ch:"l1",q:"Das Meerschweinchen ist ein Lebewesen. Zeige das mit allen fünf Kennzeichen an diesem Tier.",ref:"Es wächst und wird größer. Es läuft, rennt und tobt (Bewegung). Mit einem männlichen Meerschweinchen bekommt es Nachwuchs, so stirbt die Art nicht aus (Fortpflanzung). Es haut ab und reagiert auf Reize (Reizbarkeit). Es frisst und scheidet aus (Stoffwechsel).",kw:[["Wachstum","wachs|groesser|größer"],["Bewegung","beweg|laeuft|läuft|rennt|tobt"],["Fortpflanzung","fortpflanz|nachwuchs|junge"],["Reizbarkeit","reiz|haut ab|reagier"],["Stoffwechsel","stoffwechsel|frisst|fress|kack|ausscheid"]],need:5},
 {id:"f1",ch:"l1",q:"Nenne die fünf Kennzeichen von Lebewesen.",ref:"Wachstum, Bewegung, Fortpflanzung, Reizbarkeit, Stoffwechsel.",kw:[["Wachstum","wachs"],["Bewegung","beweg"],["Fortpflanzung","fortpflanz|nachwuchs|junge"],["Reizbarkeit","reiz"],["Stoffwechsel","stoffwechsel"]],need:5},
 {id:"f2",ch:"l1",q:"Ein Hund ist ein Lebewesen. Begründe das mit mindestens drei Kennzeichen.",ref:"Der Hund wächst, bewegt sich, bekommt Junge (Fortpflanzung), reagiert auf Reize wie Geräusche und Gerüche, und er hat Stoffwechsel (frisst und scheidet aus). Mindestens drei davon.",kw:[["Wachstum","wachs|groesser"],["Bewegung","beweg|laeuft|rennt"],["Fortpflanzung","fortpflanz|welpen|junge|nachwuchs"],["Reizbarkeit","reiz|reagiert|hoert|riecht"],["Stoffwechsel","stoffwechsel|frisst|ausscheid"]],need:3},
 {id:"f3",ch:"l1",q:"Erkläre, was Stoffwechsel bedeutet.",ref:"Lebewesen fressen und scheiden aus. Was der Körper nicht braucht, scheidet er wieder aus.",kw:[["Fressen / Nahrung","fress|nahrung|essen"],["Ausscheiden","ausscheid|scheiden aus|scheidet aus|kack|abgabe"]],need:2},
@@ -1011,7 +1027,7 @@ function pools(sel){
  FREE.forEach(f=>{if(sel.includes(f.ch))fr.push({id:f.id,ch:f.ch,kind:"free",f})});
  return{mc,fr};
 }
-let DR={sel:TOPICS.map(t=>t[0]),mode:"mix",len:10};
+let DR={sel:ZT.slice(),mode:"mix",len:10};
 function weight(it){const s=dst().h[it.id];if(!s)return 3;if(s.last===0)return 5;return 1/(1+(s.streak||0))+.15}
 function pickNext(){
  const p=pools(DR.sel);let kind=DR.mode==="mc"?"mc":DR.mode==="free"?"free":(Math.random()<.65?"mc":"free");
@@ -1048,8 +1064,9 @@ function drillset(){
  const seg=(a,v,t,cur)=>`<button class="seg ${cur===v?"on":""}" data-a="${a}" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`;
  app.innerHTML=`<div class="topnav"><button class="iconbtn" data-a="home" aria-label="Zur Übersicht">${icon("back")}</button><div><span class="era">Klassenarbeit${d>=0?" in "+d+(d===1?" Tag":" Tagen"):""}</span><h2>Training</h2></div></div>
  <div class="qcard"><p>Fragen kommen in zufälliger Reihenfolge, Antwortreihenfolgen werden gemischt. Was du falsch hattest, kommt öfter dran.</p>
- <h3 class="sub">Themen</h3><div class="tchips">${TOPICS.map(t=>chip(t[0],t[1])).join("")}</div>
- <div class="mini"><button class="lnk" data-a="dall">Alle</button><button class="lnk" data-a="dnone">Keins</button></div>
+ <h3 class="sub">Themen vom Lernzettel</h3><div class="tchips">${TOPICS.slice(0,10).map(t=>chip(t[0],t[1])).join("")}</div>
+ <h3 class="sub">Extra, nicht auf dem Lernzettel</h3><div class="tchips">${TOPICS.slice(10).map(t=>chip(t[0],t[1])).join("")}</div>
+ <div class="mini"><button class="lnk" data-a="dzet">Nur Lernzettel</button><button class="lnk" data-a="dall">Alle</button><button class="lnk" data-a="dnone">Keins</button></div>
  <h3 class="sub">Art der Fragen</h3><div class="segs">${seg("dmode","mix","Gemischt",DR.mode)}${seg("dmode","mc","Nur MC",DR.mode)}${seg("dmode","free","Nur Freitext",DR.mode)}</div>
  <h3 class="sub">Länge</h3><div class="segs">${seg("dlen","10","10 Fragen",String(DR.len))}${seg("dlen","20","20 Fragen",String(DR.len))}${seg("dlen","0","Ohne Ende",String(DR.len))}</div>
  <p class="note" style="margin-top:12px">Im Pool: ${p.mc.length} Multiple-Choice-Fragen und ${p.fr.length} Freitext-Fragen. ${k?"KI-Auswertung ist an ("+esc(k.m.replace("claude-",""))+").":"KI-Auswertung ist aus: Freitext wird dann nur über Stichwörter geprüft."}</p>
@@ -1170,6 +1187,7 @@ const DRILLACT={
  dtopic:b=>{const i=DR.sel.indexOf(b.id);i>=0?DR.sel.splice(i,1):DR.sel.push(b.id);drillset()},
  dall:()=>{DR.sel=TOPICS.map(t=>t[0]);drillset()},
  dnone:()=>{DR.sel=[];drillset()},
+ dzet:()=>{DR.sel=ZT.slice();drillset()},
  dmode:b=>{DR.mode=b.v;drillset()},
  dlen:b=>{DR.len=+b.v;drillset()},
  dstart:()=>startDrill(),
@@ -1208,7 +1226,7 @@ function prep(q,retry){
 }
 function startQuiz(id){
  const m=MI(id);
- const qs=m.boss?shuffle(core.flatMap(c=>c.qs.map(q=>Object.assign({},q,{q:q.q.replace(/^BOSS: /,"")})))).slice(0,8):m.qs.map(q=>Object.assign({},q,{q:q.q.replace(/^BOSS: /,"Boss-Frage: ")}));
+ const qs=m.boss?shuffle(core.filter(c=>c.z).flatMap(c=>c.qs.map(q=>Object.assign({},q,{q:q.q.replace(/^BOSS: /,"")})))).slice(0,8):m.qs.map(q=>Object.assign({},q,{q:q.q.replace(/^BOSS: /,"Boss-Frage: ")}));
  NEWB=[];
  Q={id,list:qs.map(q=>prep(q)),i:0,n:qs.length,first:0,combo:0,maxCombo:0,xp:0,wrong:[],retryAdded:false,mult:stars(id)>=1?.5:1};
  go({name:"quiz"});
@@ -1258,7 +1276,7 @@ function finish(){
  const pct=Q.first/Q.n,st=Q.first===Q.n?3:pct>=.8?2:pct>=.6?1:0,prev=S.m[Q.id]||{};
  S.m[Q.id]={stars:Math.max(prev.stars||0,st),tries:(prev.tries||0)+1,best:Math.max(prev.best||0,Q.first),pct:Math.max(ratio(Q.id)||0,pct)};
  if(st>=1)badge("first");if(st===3)badge("stars3");
- if(core.every(m=>stars(m.id)>=1))badge("all");
+ if(core.filter(m=>m.z).every(m=>stars(m.id)>=1))badge("all");
  if(MI(Q.id).boss&&st>=1)badge("boss");
  save();if(st>=1){sfx.win();setTimeout(confetti,150)}else sfx.bad();
  go({name:"result",st});

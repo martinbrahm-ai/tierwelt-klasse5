@@ -2,7 +2,7 @@
 
 Lerntool für Biologie, Klasse 5 Realschule, Thema Tiere. Der Inhalt stammt aus dem Schulheft, dem Biobuch , den gescannten Buchseiten und dem Lernzettel zur Klassenarbeit (10.12.2026).
 
-- 15 Kapitel mit Lesen, Hören und Clip, dazu Fragen mit Punkten und Sternen
+- 10 Kapitel passend zum Lernzettel der Klassenarbeit (10.12.2026) plus 5 Extra-Kapitel
 - Tierprüfung mit Zufallsfragen
 - Dokufilm "Tiere um uns" im Reel-Format
 - Klassenarbeit-Training: über 150 Multiple-Choice-Fragen und 52 Freitext-Fragen in zufälliger Reihenfolge, schwache Themen kommen öfter dran
