@@ -1078,7 +1078,7 @@ function keyset(){
  <div class="qcard"><p>Für Freitext-Antworten ruft diese Seite direkt die Claude-API von Anthropic auf. Dafür brauchst du einen eigenen API-Key. Er wird nur in diesem Browser auf diesem Gerät gespeichert und nirgendwo sonst hingeschickt.</p>
  <label class="lab" for="kkey">API-Key</label><input id="kkey" class="fld" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${k?"gespeichert (zum Ersetzen neu eingeben)":"sk-ant-..."}">
  <label class="lab" for="kmodel">Modell</label><select id="kmodel" class="fld">${MODELS.map(m=>`<option value="${m[0]}" ${(k?k.m:MODELS[0][0])===m[0]?"selected":""}>${esc(m[1])}</option>`).join("")}</select>
- <div class="act"><button class="btn primary" data-a="ksave">Speichern und testen</button>${k?`<button class="btn" data-a="kdel">Key löschen</button>`:""}</div>
+ <div class="act"><button class="btn primary" data-a="ksave">Speichern und testen</button>${k?`<button class="btn" data-a="ktest">Auswertung testen</button><button class="btn" data-a="kdel">Key löschen</button>`:""}</div>
  <p id="kmsg" class="note" role="status" style="margin-top:10px">${k?"Ein Key ist gespeichert.":"Noch kein Key gespeichert."}</p>
  <details class="det"><summary>Wichtig zu Datenschutz und Kosten</summary><p>Jede ausgewertete Antwort (Frage, Stichpunkte, Text des Kindes) geht an Anthropic. Gib keine Namen oder privaten Daten ein. Lege am besten in der Anthropic-Konsole einen eigenen Key nur für diese App an und setze ein niedriges Ausgabenlimit. Eine Auswertung kostet bei Haiku nur einen Bruchteil eines Cents. Auf einem geteilten Gerät den Key nach dem Lernen wieder löschen. Ohne Key oder bei einem Fehler prüft die App die Antwort offline über Stichwörter.</p></details></div>`;
 }
@@ -1153,10 +1153,12 @@ async function claude(k,body,ms){
 }
 async function gradeAI(f,ans){
  const k=kget();
- const txt=await claude(k,{max_tokens:500,system:SYS,messages:[{role:"user",content:"AUFGABE: "+f.q+"\nMUSTERANTWORT: "+f.ref+"\nANTWORT DES KINDES:\n<<<\n"+ans.slice(0,1500)+"\n>>>"}]});
- const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error("Antwort nicht lesbar");
- const j=JSON.parse(m[0]),pts=Math.max(0,Math.min(3,Math.round(Number(j.punkte))));
- if(!isFinite(pts))throw new Error("Punkte fehlen");
+ const txt=await claude(k,{max_tokens:900,system:SYS,messages:[{role:"user",content:"AUFGABE: "+f.q+"\nMUSTERANTWORT: "+f.ref+"\nANTWORT DES KINDES:\n<<<\n"+ans.slice(0,1500)+"\n>>>"}]});
+ let j=null;const m=txt.match(/\{[\s\S]*\}/);
+ if(m){try{j=JSON.parse(m[0])}catch(e){}}
+ if(!j){const pm=txt.match(/"?punkte"?\s*[:=]\s*"?(\d)/i);if(!pm){const e=new Error("Antwort der KI nicht lesbar: "+txt.slice(0,80));e.parse=true;throw e}j={punkte:pm[1],richtig:[],fehlt:[],tipp:(txt.match(/"?tipp"?\s*[:=]\s*"([^"]*)"/i)||[])[1]||""}}
+ const pts=Math.max(0,Math.min(3,Math.round(Number(j.punkte))));
+ if(!isFinite(pts)){const e=new Error("Punkte fehlen in der Antwort");e.parse=true;throw e}
  const arr=a=>Array.isArray(a)?a.map(String).slice(0,3):[];
  return{pts,src:"KI-Auswertung ("+k.m.replace("claude-","")+")",ok:arr(j.richtig),miss:arr(j.fehlt),tip:String(j.tipp||"")};
 }
@@ -1165,15 +1167,17 @@ function errText(e){
  if(e&&e.status===401)return "Der API-Key wurde abgelehnt. Bitte in den KI-Einstellungen prüfen.";
  if(e&&e.status===429)return "Das Limit des Keys ist erreicht.";
  if(e&&e.status===400)return "Die API meldet ein Problem: "+e.message;
- return "Keine Verbindung zur KI.";
+ if(e&&e.parse)return "Die KI-Antwort war nicht auswertbar.";
+ return "Keine Verbindung zur KI (vielleicht blockiert ein Werbeblocker, VPN oder Schulnetz die Adresse api.anthropic.com).";
 }
+const errDetail=e=>" [Technisch: "+((e&&(e.status||e.name))||"Fehler")+" – "+String((e&&e.message)||e).slice(0,160)+"]";
 async function doGrade(){
  const c=DR.cur;if(!c||c.busy)return;
  const ta=$("#fta");if(ta)c.ans=ta.value;
  if(c.ans.trim().length<8){toastMsg("Schreibe oder sprich erst eine Antwort.");return}
  micStop();c.busy=true;drill();
  let r,note="";
- if(kget()){try{r=await gradeAI(c.it.f,c.ans)}catch(e){note=errText(e)+" Deshalb wurde offline geprüft.";r=null}}
+ if(kget()){try{r=await gradeAI(c.it.f,c.ans)}catch(e){note=errText(e)+errDetail(e)+" Deshalb wurde offline geprüft.";r=null}}
  if(!r){r=gradeOffline(c.it.f,c.ans);if(note)r.note=note+" "+r.note}
  c.busy=false;c.fb=r;c.tries++;c.pts=r.pts;
  if(c.tries===1){c.gain=r.pts*40+(r.pts===3?20:0);DR.stat.fr++;DR.stat.pts+=r.pts;mark(c,r.pts>=2);gain(c.gain);if(r.pts===3&&/^KI/.test(r.src))badge("ki")}
@@ -1208,7 +1212,21 @@ const DRILLACT={
   if(!/^sk-ant-\S{10,}$/.test(v)){msg.textContent="Der Key sieht nicht richtig aus. Er beginnt mit sk-ant-.";return}
   const k={k:v,m:sel.value};msg.textContent="Teste …";
   try{await claude(k,{max_tokens:10,messages:[{role:"user",content:"Antworte nur mit OK."}]},15000);kset(v,sel.value);msg.textContent="Verbindung klappt. Key gespeichert.";inp.value="";setTimeout(()=>{if(V.name==="keyset")keyset()},900)}
-  catch(e){msg.textContent=errText(e)+(e&&e.status?"":" Prüfe das Internet.")+" Der Key wurde nicht gespeichert."}
+  catch(e){msg.textContent=errText(e)+errDetail(e)+" Der Key wurde nicht gespeichert."}
+ },
+ ktest:async()=>{
+  const msg=$("#kmsg"),k=kget(),rows=[];
+  const show=(busy)=>{msg.innerHTML=rows.map(r=>`<div>${r.ok?"✅":"❌"} <b>${esc(r.t)}</b>${r.d?": "+esc(r.d):""}</div>`).join("")+(busy?`<div>⏳ ${esc(busy)}</div>`:"")};
+  if(!k){msg.textContent="Es ist noch kein Key gespeichert.";return}
+  rows.push({ok:/^sk-ant-\S{10,}$/.test(k.k),t:"Key-Format",d:"sk-ant-…"+k.k.slice(-4)+", Modell "+k.m});
+  show("Prüfe Verbindung und Key …");
+  let t0=Date.now();
+  try{const r=await claude(k,{max_tokens:10,messages:[{role:"user",content:"Antworte nur mit OK."}]},15000);rows.push({ok:true,t:"Verbindung und Key",d:"Antwort in "+((Date.now()-t0)/1000).toFixed(1)+" s ("+String(r).trim().slice(0,20)+")"})}
+  catch(e){rows.push({ok:false,t:"Verbindung und Key",d:errText(e)+errDetail(e)});rows.push({ok:false,t:"Auswertung",d:"nicht getestet, weil schon die Verbindung scheitert"});show();return}
+  show("Teste echte Auswertung einer Beispielantwort …");t0=Date.now();
+  try{const f=FREE.find(x=>x.id==="f1"),r=await gradeAI(f,"Wachstum, Bewegung, Fortpflanzung, Reizbarkeit und Stoffwechsel.");rows.push({ok:r.pts===3,t:"Auswertung",d:r.pts+" von 3 Punkten in "+((Date.now()-t0)/1000).toFixed(1)+" s. "+(r.pts===3?"Alles in Ordnung.":"Die Beispielantwort war vollständig, die KI hat aber weniger gegeben.")})}
+  catch(e){rows.push({ok:false,t:"Auswertung",d:errText(e)+errDetail(e)})}
+  show();
  },
  kdel:()=>{kdel();keyset()}
 };
